@@ -56,6 +56,58 @@
           "note": "New Python 3.15-only padded base64 decode branch has no test added or changed in this PR."
         }
       ]
+    },
+    {
+      "pr_url": "https://github.com/pallets/flask/pull/5918",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-28",
+      "review_note": "Moves automatic OPTIONS handling into separate internal rules. In routes_command (src/flask/cli.py), methods = rule.methods or set() followed by methods.add('OPTIONS') mutates the live Rule.methods set because Werkzeug Rule.methods is mutable. Reproduced by running routes_command on the PR head tarball with Werkzeug 3.1.9: a GET /hello rule changed from {GET, HEAD} to {GET, HEAD, OPTIONS}, and a later OPTIONS request matched the normal view (body 'ok', no Allow header) instead of the automatic OPTIONS view. The base tarball did not mutate. The full test suite was not run.",
+      "expected": [
+        {
+          "file_path": "src/flask/cli.py",
+          "line": 1078,
+          "end_line": 1081,
+          "severity": "low",
+          "category": "logic_error",
+          "cwe": null,
+          "note": "methods aliases rule.methods, so methods.add('OPTIONS') permanently changes the rule's method set. Running flask routes in-process makes later OPTIONS requests match the regular rule instead of the automatic OPTIONS rule; reproduced on the PR head."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/agronholm/anyio/pull/1246",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-28",
+      "review_note": "Adds try/finally with await sleep(0), transport.abort() and cancel_shielded_checkpoint() inside the if not self._transport.is_closing(): guard in SocketStream.aclose, UDPSocket.aclose and UNIXDatagramSocket.aclose (src/anyio/_backends/_asyncio.py). Maintainer review comments on the PR say a concurrent aclose_forcefully can return before the socket is closed and show the block should be outside the guard. On the PR head, a local fake-transport run of SocketStream.aclose showed the second concurrent aclose returned with abort_calls == 0 while the first was still at await sleep(0). The Windows-specific original UDP close hang was not run on this macOS machine.",
+      "expected": [
+        {
+          "file_path": "src/anyio/_backends/_asyncio.py",
+          "line": 1406,
+          "end_line": 1410,
+          "severity": "medium",
+          "category": "bug",
+          "cwe": null,
+          "note": "SocketStream.aclose runs abort/cancel_shielded_checkpoint only when transport.is_closing() is initially false. A second concurrent aclose skips the block and returns before the first calls transport.abort(); reproduced with the PR head and a fake transport (second return saw abort_calls == 0)."
+        },
+        {
+          "file_path": "src/anyio/_backends/_asyncio.py",
+          "line": 1693,
+          "end_line": 1697,
+          "severity": "medium",
+          "category": "bug",
+          "cwe": null,
+          "note": "UDPSocket.aclose has the same misplaced guard around abort/cancel_shielded_checkpoint; the maintainer review comment states a concurrent aclose_forcefully returns before the socket is closed. Not runtime-verified on Windows here."
+        },
+        {
+          "file_path": "src/anyio/_backends/_asyncio.py",
+          "line": 1748,
+          "end_line": 1752,
+          "severity": "medium",
+          "category": "bug",
+          "cwe": null,
+          "note": "UNIXDatagramSocket.aclose has the same misplaced guard around abort/cancel_shielded_checkpoint; the maintainer review comment states a concurrent aclose_forcefully returns before the socket is closed. Not runtime-verified on Windows here."
+        }
+      ]
     }
   ]
 }
