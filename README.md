@@ -1,0 +1,267 @@
+# Mini Devin - AI-Powered Code Review Agent
+
+Mini Devin reviews GitHub Pull Requests and reports bugs, logic errors, security
+vulnerabilities, code-quality issues and missing tests. Every finding has a file path,
+line number, severity, category, explanation, code evidence and a suggested fix.
+
+It uses free and open-source tools only: Python, FastAPI, Streamlit, Ollama (or free
+OpenRouter models), GitHub REST API, Python AST, Tree-sitter, Ruff, Bandit, Gitleaks,
+Sentence Transformers/FAISS (optional), SQLite, Pydantic and Pytest.
+
+## Features
+
+- **GitHub integration**: accepts public repository and PR URLs, works without a token,
+  and supports an optional `GITHUB_TOKEN` for higher API limits. Read-only requests only.
+- **Diff analysis**: parses unified diffs into hunks, additions, deletions and context lines.
+- **Parsers**: Python AST for functions, classes, complexity and duplicated bodies;
+  Tree-sitter for JavaScript, TypeScript, JSX and TSX units.
+- **Deterministic analysis**: 20+ built-in pattern rules, Ruff, Bandit and Gitleaks.
+- **LLM review (optional)**: Ollama by default, free OpenRouter models as an alternative.
+  Findings from the model are validated against the real diff before they are kept.
+- **Missing tests**: flags changed functions/classes that no changed or existing test file
+  references, plus code changes with no test changes.
+- **Reports**: Markdown and JSON export with summary, severity sections, security table,
+  missing-test recommendations, suggested improvements, warnings and limits.
+- **Dashboard**: Dashboard, PR Analyzer, Code Changes Explorer, Review Findings,
+  Security Analysis, Missing Test Analysis and Review Reports.
+
+## Review pipeline
+
+1. Accept a GitHub Pull Request URL and validate its format (`app/utils.py`).
+2. Fetch PR metadata (validates the repository and PR) (`app/github_client.py`).
+3. Retrieve PR metadata and changed files, with size and count limits.
+4. Build `FileDiff` objects from the unified diff patches (`app/diff_parser.py`).
+5. Fetch head-commit source context for changed files (bounded size and count).
+6. Parse changed code with Python AST and Tree-sitter (`app/parsers/`).
+7. Run static rules, Ruff, Bandit, Gitleaks, dependency and missing-test heuristics
+   (`app/analyzers/`).
+8. Send bounded, redacted diff chunks and static hints to the LLM if a provider is
+   available (`app/analyzers/llm.py`).
+9. Classify every finding with severity, category and CWE (when known).
+10. Validate file paths and line numbers against the actual diff; drop invalid references
+    and replace model-written evidence with the real diff line (`app/findings.py`).
+11. Remove duplicate findings at the same location and merge their sources.
+12. Generate the report summary, improvements and Markdown/JSON exports (`app/report.py`).
+13. Save the report in SQLite for the API and dashboard (`app/storage.py`).
+
+The LLM cannot invent files, lines or evidence: any finding that does not match a file
+and new-side line in the diff is dropped and counted in the report warnings.
+
+## Quick start
+
+Requirements: Python 3.10+ (3.12 recommended). Ollama is optional. Gitleaks is optional.
+
+```bash
+uv venv .venv --python 3.12
+uv pip install --python .venv/bin/python -r requirements-dev.txt
+cp .env.example .env
+.venv/bin/python -m app.cli health
+```
+
+Check analyzer tools (`.venv/bin/python -m app.cli health`):
+
+```bash
+# Optional local LLM (default provider)
+ollama serve
+ollama pull qwen2.5-coder:1.5b   # or set OLLAMA_MODEL to any model you already have
+
+# Optional secret scanner (built-in secret rules work without it)
+brew install gitleaks
+```
+
+Run the dashboard (local in-process mode):
+
+```bash
+.venv/bin/python -m app.cli ui
+# http://127.0.0.1:8501
+```
+
+Run the FastAPI backend and use it from the dashboard:
+
+```bash
+.venv/bin/python -m app.cli serve          # http://127.0.0.1:8000/docs
+MINI_DEVIN_API_URL=http://127.0.0.1:8000 .venv/bin/python -m app.cli ui
+```
+
+Review a PR from the command line:
+
+```bash
+.venv/bin/python -m app.cli review https://github.com/owner/repo/pull/123 --format md --out review.md
+.venv/bin/python -m app.cli review https://github.com/owner/repo/pull/123 --format json --no-llm
+```
+
+Run checks:
+
+```bash
+.venv/bin/ruff check .
+.venv/bin/bandit -c pyproject.toml -r app -q
+.venv/bin/pytest
+```
+
+### Optional extras
+
+```bash
+# Local embeddings + FAISS for near-duplicate grouping (CPU only)
+uv pip install --python .venv/bin/python -r requirements-embeddings.txt
+# then set ENABLE_EMBEDDINGS=true in .env
+```
+
+Without these packages, a deterministic character-trigram similarity is used.
+
+Notes for the embeddings path:
+
+- The model (`sentence-transformers/all-MiniLM-L6-v2`) loads lazily on the first
+  similar-text comparison and downloads to the Hugging Face cache once.
+- On a macOS arm64 machine with 8 GB RAM (measured): about 7-8 s for the first
+  call including model load, under 0.1 s for later pairs, and roughly
+  380-570 MB peak memory including the test runner. This is safe on 8 GB.
+- Embedding-based duplicate merging only applies to findings within one line of
+  each other where at least one comes from the LLM, using a 0.70 similarity
+  threshold. Unrelated findings score about 0.0.
+- `faiss` must be imported after `sentence_transformers` (torch) on macOS arm64;
+  the reverse order segfaults. `app/embeddings.py` handles this order.
+- Integration tests are opt-in:
+  `RUN_EMBEDDING_TESTS=1 .venv/bin/pytest tests/test_embeddings_integration.py`
+
+## Configuration
+
+All settings are environment variables (or `.env`). See `.env.example`.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `GITHUB_TOKEN` | unset | Optional token for higher GitHub API limits |
+| `LLM_PROVIDER` | `auto` | `auto`, `ollama`, `openrouter` or `none` |
+| `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Local Ollama server |
+| `OLLAMA_MODEL` | `qwen2.5-coder:1.5b` | Small local model (8 GB RAM friendly) |
+| `OPENROUTER_API_KEY` | unset | Optional key for free OpenRouter models |
+| `OPENROUTER_MODEL` | `openrouter/free` | Free OpenRouter router, or any free model ID |
+| `MAX_CHANGED_FILES` | `40` | Maximum files retrieved from a PR |
+| `MAX_DIFF_CHARS` | `250000` | Total diff budget per review |
+| `MAX_PATCH_CHARS_PER_FILE` | `30000` | Per-file patch limit |
+| `MAX_FETCH_FILES` | `25` | Maximum source files fetched for context |
+| `MAX_CONTEXT_FILE_BYTES` | `60000` | Maximum size of a context file |
+| `LLM_MAX_FILES` | `10` | Maximum files sent to the LLM |
+| `LLM_MAX_CHARS_PER_FILE` | `7000` | Diff characters per LLM request |
+| `RUN_EXTERNAL_TOOLS` | `true` | Run Ruff, Bandit and Gitleaks when installed |
+| `ENABLE_EMBEDDINGS` | `false` | Use Sentence Transformers + FAISS when installed |
+| `DATABASE_PATH` | `data/mini_devin.db` | SQLite metadata database |
+| `RATE_LIMIT_REQUESTS` | `10` | POST `/api/reviews` requests per window |
+| `RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate-limit window |
+| `MINI_DEVIN_API_URL` | unset (UI) | Use the FastAPI backend from Streamlit; empty = local mode |
+
+`auto` tries Ollama first, then OpenRouter (if a key is set), then deterministic
+analyzers only.
+
+## API
+
+Start with `python -m app.cli serve` (or `uvicorn app.api:create_app --factory`).
+OpenAPI docs are at `/docs` and `/openapi.json`.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/health` | Version, tool availability, LLM and embedding status |
+| POST | `/api/reviews` | Body `{"pr_url": "..."}`; runs the pipeline and returns the report |
+| GET | `/api/reviews?limit=20` | Review history summaries |
+| GET | `/api/reviews/{id}` | Full report JSON |
+| GET | `/api/reviews/{id}/report.md` | Markdown report download |
+| GET | `/api/reviews/{id}/report.json` | JSON report download |
+| GET | `/api/stats` | Aggregate counts and average duration |
+
+Errors: `400` invalid URL, `404` missing PR or review, `429` rate limit or GitHub rate
+limit, `422` invalid request body.
+
+## Security model
+
+- Only `https://github.com/<owner>/<repo>` and `/pull/<number>` URLs are accepted; no
+  credentials, ports, other hosts or whitespace.
+- Repository code is never executed and never cloned. External tools run on copies of
+  changed files inside a temporary directory with a timeout.
+- File paths from GitHub and from findings are checked for traversal (`..`, absolute
+  paths, backslashes, NUL bytes).
+- Diff size, file count, context size and LLM prompt size are bounded.
+- `GITHUB_TOKEN` and `OPENROUTER_API_KEY` are `SecretStr` values; they are never logged
+  or returned by the API. The GitHub token is sent only to the GitHub API host.
+- PR titles, descriptions and diff lines are untrusted data. They are wrapped in
+  `<untrusted_*>`, instruction-like text is detected and reported, and the system prompt
+  tells the model to ignore instructions inside that data.
+- Secret-like values are redacted from reports, stored diffs, evidence fields and LLM
+  prompts. Lines with detected secrets are replaced with `[REDACTED: ...]` before any
+  LLM call.
+- Every finding is validated against the PR diff: file path must match a changed file,
+  line must exist on the new side of a hunk, and evidence is taken from the real diff.
+- Findings that fail validation are dropped; the report records how many were dropped.
+- API request rate limiting, GitHub/tool/LLM timeouts and minimum API scope (read-only
+  public endpoints) are built in.
+- Standard mappings: OWASP Top 10 and LLM Top 10 categories, CWE identifiers for known
+  vulnerability classes. CVSS scores are not assigned because the diff rarely gives
+  enough information for a trustworthy score.
+
+## Storage
+
+SQLite (`DATABASE_PATH`) stores two tables: `reviews` (summary columns and the full
+report JSON) and `findings` (one row per finding for aggregation). No data leaves the
+machine except the GitHub API calls and, when configured, the LLM provider calls.
+
+## Deployment (Streamlit Community Cloud)
+
+1. Push the repository to GitHub and create a Streamlit Community Cloud app with
+   `streamlit_app.py` as the entry point.
+2. Add secrets such as `LLM_PROVIDER`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`
+   (only free models), optionally `GITHUB_TOKEN`.
+3. The dashboard runs the pipeline in-process (`LocalBackend`) when
+   `MINI_DEVIN_API_URL` is not set, so no separate backend host is needed. SQLite is
+   local to the Streamlit instance. If you host the FastAPI backend elsewhere, set
+   `MINI_DEVIN_API_URL` in Streamlit secrets.
+
+Ollama cannot run on Streamlit Community Cloud; use `LLM_PROVIDER=none` or a free
+OpenRouter model there.
+
+## Evaluation
+
+The harness is in `scripts/evaluate.py`; the dataset format and metric definitions are
+in `evaluation/README.md` and `evaluation/dataset.example.json`.
+
+```bash
+python scripts/evaluate.py --dataset evaluation/dataset.json --out evaluation/results/results.json
+python scripts/evaluate.py --dataset evaluation/dataset.json --reports-dir saved_reports/
+```
+
+No evaluation scores are shipped in this repository because scores must come from real
+public PRs with findings verified by a person; see `evaluation/README.md`.
+
+## Project structure
+
+```
+app/
+  api.py             FastAPI app
+  cli.py             CLI (review, serve, ui, health)
+  config.py          Settings (env / .env)
+  models.py          Pydantic models
+  github_client.py   GitHub REST client
+  diff_parser.py     Unified diff parser and DiffIndex
+  parsers/           Python AST analyzer, Tree-sitter JS/TS parser, shared units
+  analyzers/         Static rules, Ruff/Bandit/Gitleaks runners, heuristics, LLM
+  findings.py        Validation, deduplication, severity/category helpers
+  embeddings.py      Optional Sentence Transformers + FAISS, trigram fallback
+  report.py          Summary, improvements, Markdown/JSON export
+  storage.py         SQLite reviews and findings
+  pipeline.py        13-step review pipeline
+  ui.py              Streamlit pages
+  ui_client.py       Local and API backend adapters
+scripts/evaluate.py  Evaluation harness
+tests/               Pytest suite (fake GitHub + fake LLM, no network)
+evaluation/          Dataset format and instructions
+.github/workflows/   GitHub Actions CI (Ruff, Bandit, Pytest)
+```
+
+## Known limitations
+
+- Missing-test detection is name-based and heuristic; it does not run tests or measure
+  coverage.
+- Deterministic pattern rules are language-aware but regex-based for non-Python code;
+  they can report false positives (for example dynamic HTML that is already escaped).
+- LLM review quality depends on the local model. Small models give fewer, simpler
+  findings; every LLM finding needs human review.
+- Free OpenRouter model IDs change over time. The default `openrouter/free` routes to a
+  free model; set `OPENROUTER_MODEL` to a specific free model if you prefer one.
+- Embeddings are optional and disabled by default to keep memory use low on 8 GB Macs.

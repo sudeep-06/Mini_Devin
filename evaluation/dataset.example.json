@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "notes": "Template only. Replace the placeholder PR and findings with public PRs you reviewed by hand. Do not treat this file as evaluation results.",
+  "entries": [
+    {
+      "pr_url": "https://github.com/OWNER/REPO/pull/NUMBER",
+      "verified_by": "reviewer-name",
+      "verified_at": "YYYY-MM-DD",
+      "expected": [
+        {
+          "file_path": "path/to/changed_file.py",
+          "line": 42,
+          "end_line": 42,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-89",
+          "note": "Explain why this is a real issue in the PR."
+        },
+        {
+          "file_path": "path/to/changed_file.py",
+          "line": 60,
+          "severity": "medium",
+          "category": "bug",
+          "cwe": null,
+          "note": "Example logic error."
+        },
+        {
+          "file_path": "path/to/changed_file.py",
+          "line": 10,
+          "severity": "low",
+          "category": "missing_test",
+          "note": "Changed function has no test in this PR."
+        }
+      ]
+    }
+  ]
+}

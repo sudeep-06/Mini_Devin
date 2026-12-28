@@ -1,0 +1,3 @@
+# Optional local semantic similarity (not required; a pure-Python fallback is used).
+sentence-transformers>=3.0
+faiss-cpu>=1.8

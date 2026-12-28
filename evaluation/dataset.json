@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "notes": "Hand-verified dataset built on 2026-12-28 from public GitHub PR diffs and full PR head files. Each diff and the surrounding head-version code were read before expected entries were written. Only confirmed issues are listed; style preferences are not recorded. Entries with an empty expected list were reviewed and judged free of new defects in the added lines, so findings reported for them count as false positives.",
+  "entries": [
+    {
+      "pr_url": "https://github.com/psf/requests/pull/7520",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-28",
+      "review_note": "Adds quote-aware Link header splitting helpers in src/requests/utils.py and tests in tests/test_utils.py for '=' and ';' inside quoted values and for commas before '<'. The added helpers and tests look correct; no bug or missing test was confirmed.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/psf/requests/pull/7415",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-28",
+      "review_note": "Response.content now stores and later re-raises a stream read error. The PR changes only src/requests/models.py and adds no tests, so the new error path has no regression test.",
+      "expected": [
+        {
+          "file_path": "src/requests/models.py",
+          "line": 1042,
+          "end_line": 1049,
+          "severity": "low",
+          "category": "missing_test",
+          "cwe": null,
+          "note": "New cached read-error path in Response.content (store _content_error, re-raise on later access) has no test; the PR changes no test file."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/Textualize/rich/pull/4287",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-28",
+      "review_note": "Clamps negative start offsets to 0 in Text.stylize and Text.stylize_before. Negative end values cannot create an invalid span because end <= start returns early. Regression tests cover both methods. No confirmed issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/encode/httpcore/pull/1117",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-28",
+      "review_note": "URL.__init__ rejects bool and non-int ports when components are passed. String URLs are parsed by urllib.parse, which already validates the port. Tests cover True, False, float and str ports. No confirmed issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/itsdangerous/pull/428",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-28",
+      "review_note": "base64_decode gets a Python 3.15+ branch that calls urlsafe_b64decode(..., padded=True). The PR changes no test file, so the new version-specific branch has no dedicated test. Note: the 3.15 branch cannot run on this Python 3.12 machine, so its runtime behavior was not verified here.",
+      "expected": [
+        {
+          "file_path": "src/itsdangerous/encoding.py",
+          "line": 37,
+          "end_line": 40,
+          "severity": "low",
+          "category": "missing_test",
+          "cwe": null,
+          "note": "New Python 3.15-only padded base64 decode branch has no test added or changed in this PR."
+        }
+      ]
+    }
+  ]
+}
