@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from app.models import Category, FileDiff, Finding, Severity, Source
 from app.redaction import CREDENTIAL_ASSIGNMENT_RE, is_placeholder_secret
-from app.utils import CODE_LANGUAGES, JS_LANGUAGES, PYTHON_LANGUAGES
+from app.utils import CODE_LANGUAGES, JS_LANGUAGES, PYTHON_LANGUAGES, is_test_path
 
 PY = PYTHON_LANGUAGES
 JS = JS_LANGUAGES
@@ -386,21 +386,67 @@ _CODEISH_LANGUAGES = CODE_LANGUAGES | {
 }
 
 
-def scan_static_rules(diffs: list[FileDiff]) -> list[Finding]:
+def _docstring_lines(context: dict[str, str] | None) -> dict[str, set[int]]:
+    """Return line numbers of module, class and function docstrings per Python file."""
+    import ast
+
+    result: dict[str, set[int]] = {}
+    for path, text in (context or {}).items():
+        if not path.endswith((".py", ".pyi")) or not text:
+            continue
+        try:
+            tree = ast.parse(text)
+        except (SyntaxError, ValueError, RecursionError, MemoryError):
+            continue
+        lines: set[int] = set()
+        for node in ast.walk(tree):
+            if not isinstance(
+                node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)
+            ):
+                continue
+            body = getattr(node, "body", None) or []
+            if not body:
+                continue
+            first = body[0]
+            if (
+                isinstance(first, ast.Expr)
+                and isinstance(first.value, ast.Constant)
+                and isinstance(first.value.value, str)
+            ):
+                end = getattr(first, "end_lineno", first.lineno) or first.lineno
+                lines.update(range(first.lineno, end + 1))
+        result[path] = lines
+    return result
+
+
+def scan_static_rules(
+    diffs: list[FileDiff], context: dict[str, str] | None = None
+) -> list[Finding]:
     """Scan added lines of each diff for deterministic rule matches."""
     findings: list[Finding] = []
     seen: set[tuple[str, str, int]] = set()
+    doc_lines = _docstring_lines(context)
     for diff in diffs:
         if diff.status == "removed" or diff.is_binary:
             continue
+        test_file = is_test_path(diff.path)
         for hunk in diff.hunks:
             for line in hunk.lines:
                 if line.kind != "add" or line.new_line is None:
                     continue
                 content = line.content
-                if not content.strip():
+                stripped = content.strip()
+                if not stripped:
                     continue
+                is_comment = stripped.startswith(("#", "//", "/*", "*"))
+                is_docstring = line.new_line in doc_lines.get(diff.path, ())
                 for rule in RULES:
+                    if not rule.secret and (is_comment or is_docstring):
+                        # Prose in comments and docstrings is not executable code.
+                        continue
+                    if test_file and rule.id in {"unsafe-deserialization", "yaml-unsafe-load"}:
+                        # Tests round-trip pickle/YAML fixtures on purpose.
+                        continue
                     if rule.languages is not None:
                         if diff.language not in rule.languages:
                             continue

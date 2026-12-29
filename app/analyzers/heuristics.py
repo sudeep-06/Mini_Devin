@@ -25,7 +25,7 @@ _OTHER_CODE_LANGUAGES = {
 _NON_PRODUCTION_SEGMENTS = {
     "example", "examples", "sample", "samples", "demo", "demos", "demo_project",
     "vulnerability-examples", "testdata", "test-data", "fixtures", "testenv",
-    "pr-test", "docs", "doc", "vulnerable", "vulnerable-app",
+    "pr-test", "docs", "doc", "vulnerable", "vulnerable-app", "vuln",
 }
 
 

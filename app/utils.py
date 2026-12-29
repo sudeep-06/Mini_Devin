@@ -171,9 +171,14 @@ def is_test_path(path: str) -> bool:
         return False
     base = parts[-1]
     dirs = parts[:-1]
-    if any(d in {"tests", "test", "__tests__", "spec", "specs", "testing"} for d in dirs):
+    if any(
+        d in {"tests", "test", "__tests__", "spec", "specs", "testing", "benchmark", "benchmarks"}
+        for d in dirs
+    ):
         return True
-    if base.startswith("test_") or base.endswith("_test.py") or base in {"tests.py", "conftest.py"}:
+    if base.startswith(("test_", "benchmark_")) or base.endswith(("_test.py", "_benchmark.py")):
+        return True
+    if base in {"tests.py", "conftest.py"}:
         return True
     if base.endswith(("_test.go", "_test.rs", "_test.rb", "_spec.rb")):
         return True

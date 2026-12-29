@@ -20,7 +20,12 @@ from app.models import Category, FileDiff, Finding, Severity, Source
 from app.redaction import redact_text
 from app.utils import find_tool, is_test_path, safe_rel_path, truncate
 
-MAX_SANDBOX_FILES = 25
+MAX_SANDBOX_FILES = 100
+
+# Gitleaks scans a directory at one time. Large PRs are split into bounded chunks
+# so one slow file cannot time out the whole secret scan.
+GITLEAKS_CHUNK_FILES = 8
+GITLEAKS_CHUNK_BYTES = 150_000
 
 _TOOL_ENV_KEEP = ("PATH", "SYSTEMROOT", "TMPDIR", "TEMP", "TMP")
 
@@ -190,6 +195,9 @@ def run_ruff(new_files: dict[str, str], sandbox_root: str, settings: Settings) -
         if line_no < 1:
             continue
         code = str(item.get("code") or "RUFF")
+        if code in _RUFF_STYLE_SKIP:
+            # Trailing whitespace and final-newline warnings are pure formatting noise.
+            continue
         message = str(item.get("message") or "").strip()
         severity, category, suggestion = _ruff_classify(code, message)
         url = item.get("url")
@@ -227,8 +235,9 @@ _BANDIT_CWE: dict[str, str] = {
     "B413": "CWE-327", "B505": "CWE-327", "B704": "CWE-79", "B506": "CWE-502",
 }
 # Bandit rules that are too noisy for a low-false-positive review.
-_BANDIT_SKIP = {"B403", "B404", "B104", "B110"}
-_BANDIT_TEST_SKIP = {"B105", "B106", "B107", "B610"}
+_BANDIT_SKIP = {"B101", "B403", "B404", "B104", "B110", "B603", "B607"}
+_RUFF_STYLE_SKIP = {"W291", "W292", "W293", "W391", "B028"}
+_BANDIT_TEST_SKIP = {"B105", "B106", "B107", "B108", "B301", "B610", "B614"}
 _BANDIT_SEVERITY = {
     "HIGH": Severity.high, "MEDIUM": Severity.medium, "LOW": Severity.low,
     "UNDEFINED": Severity.low,
@@ -328,34 +337,57 @@ def _ci_get(data: dict, *names: str) -> object:
     return None
 
 
-def run_gitleaks(
-    new_files: dict[str, str], sandbox_root: str, settings: Settings
-) -> ToolResult:
-    binary = find_tool("gitleaks", settings.gitleaks_bin)
-    if not binary:
-        return ToolResult(
-            status="not_installed",
-            note="gitleaks is not installed; skipped (built-in secret rules still ran).",
-        )
-    if not new_files:
-        return ToolResult(status="skipped")
-    report_dir = tempfile.mkdtemp(prefix="mini-devin-gitleaks-")
+def _gitleaks_chunks(files: dict[str, str]) -> list[list[tuple[str, str]]]:
+    """Split sandbox files into bounded (relative, absolute) chunks."""
+    chunks: list[list[tuple[str, str]]] = []
+    current: list[tuple[str, str]] = []
+    current_bytes = 0
+    for rel in sorted(files):
+        path = files[rel]
+        try:
+            size = Path(path).stat().st_size
+        except OSError:
+            size = 0
+        if current and (
+            len(current) >= GITLEAKS_CHUNK_FILES
+            or current_bytes + size > GITLEAKS_CHUNK_BYTES
+        ):
+            chunks.append(current)
+            current = []
+            current_bytes = 0
+        current.append((rel, path))
+        current_bytes += size
+    if current:
+        chunks.append(current)
+    return chunks
+
+
+def _run_gitleaks_chunk(
+    binary: str, files: list[tuple[str, str]], settings: Settings
+) -> tuple[list[Finding], str, str]:
+    """Run Gitleaks on one file chunk and return (findings, status, note)."""
+    chunk_root = tempfile.mkdtemp(prefix="mini-devin-gitleaks-chunk-")
+    report_dir = tempfile.mkdtemp(prefix="mini-devin-gitleaks-report-")
     report_path = str(Path(report_dir) / "report.json")
-    env = _tool_env(sandbox_root)
-    env["PATH"] = os.environ.get("PATH", "")
-    env["HOME"] = os.environ.get("HOME", sandbox_root)
-    commands = [
-        [
-            binary, "detect", "--no-git", "--source", sandbox_root,
-            "--report-format", "json", "--report-path", report_path,
-            "--exit-code", "0", "--redact",
-        ],
-        [
-            binary, "dir", sandbox_root, "--report-format", "json",
-            "--report-path", report_path, "--exit-code", "0", "--redact",
-        ],
-    ]
     try:
+        for rel, abs_path in files:
+            target = Path(chunk_root) / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(abs_path, target)
+        env = _tool_env(chunk_root)
+        env["PATH"] = os.environ.get("PATH", "")
+        env["HOME"] = os.environ.get("HOME", chunk_root)
+        commands = [
+            [
+                binary, "detect", "--no-git", "--source", chunk_root,
+                "--report-format", "json", "--report-path", report_path,
+                "--exit-code", "0", "--redact",
+            ],
+            [
+                binary, "dir", chunk_root, "--report-format", "json",
+                "--report-path", report_path, "--exit-code", "0", "--redact",
+            ],
+        ]
         last_err = ""
         for cmd in commands:
             try:
@@ -364,9 +396,9 @@ def run_gitleaks(
                     timeout=settings.tool_timeout_seconds, env=env, check=False,
                 )
             except subprocess.TimeoutExpired:
-                return ToolResult(status="timeout", note="gitleaks timed out; skipped.")
+                return [], "timeout", "gitleaks timed out on a file chunk."
             except OSError:
-                return ToolResult(status="error", note="gitleaks could not be started; skipped.")
+                return [], "error", "gitleaks could not be started."
             if Path(report_path).exists():
                 break
             last_err = redact_text((proc.stderr or proc.stdout or "").strip())
@@ -374,22 +406,23 @@ def run_gitleaks(
                 break
         if not Path(report_path).exists():
             if last_err:
-                return ToolResult(status="error", note=f"gitleaks failed: {truncate(last_err, 200)}")
-            return ToolResult(findings=[], status="ok")
+                return [], "error", f"gitleaks failed: {truncate(last_err, 200)}"
+            return [], "ok", ""
         try:
             raw = Path(report_path).read_text(encoding="utf-8", errors="replace").strip() or "[]"
             data = json.loads(raw)
         except (OSError, json.JSONDecodeError):
-            return ToolResult(status="error", note="gitleaks returned invalid JSON; skipped.")
+            return [], "error", "gitleaks returned invalid JSON."
     finally:
         shutil.rmtree(report_dir, ignore_errors=True)
+        shutil.rmtree(chunk_root, ignore_errors=True)
 
     findings: list[Finding] = []
     for item in data if isinstance(data, list) else []:
         if not isinstance(item, dict):
             continue
         file_field = str(_ci_get(item, "File", "file", "path") or "")
-        rel = _rel_from_sandbox(file_field, sandbox_root)
+        rel = _rel_from_sandbox(file_field, chunk_root)
         if not rel or not safe_rel_path(rel):
             continue
         try:
@@ -429,6 +462,42 @@ def run_gitleaks(
                 contains_secret=True,
             )
         )
+    return findings, "ok", ""
+
+
+def run_gitleaks(
+    new_files: dict[str, str], sandbox_root: str, settings: Settings
+) -> ToolResult:
+    binary = find_tool("gitleaks", settings.gitleaks_bin)
+    if not binary:
+        return ToolResult(
+            status="not_installed",
+            note="gitleaks is not installed; skipped (built-in secret rules still ran).",
+        )
+    if not new_files:
+        return ToolResult(status="skipped")
+    chunks = _gitleaks_chunks(new_files)
+    findings: list[Finding] = []
+    seen: set[tuple[str, int, str]] = set()
+    failed: list[tuple[str, str]] = []
+    for chunk in chunks:
+        chunk_findings, status, note = _run_gitleaks_chunk(binary, chunk, settings)
+        if status != "ok":
+            failed.append((status, note))
+            continue
+        for finding in chunk_findings:
+            key = (finding.file_path, finding.line, finding.rule_id or "")
+            if key not in seen:
+                seen.add(key)
+                findings.append(finding)
+    if failed:
+        status = "timeout" if all(s == "timeout" for s, _ in failed) else "error"
+        reason = failed[0][1] or "gitleaks chunk failed"
+        note = (
+            f"gitleaks skipped {len(failed)} of {len(chunks)} file chunk(s): "
+            f"{truncate(reason, 160)}"
+        )
+        return ToolResult(findings=findings, status=status, note=note)
     return ToolResult(findings=findings, status="ok")
 
 

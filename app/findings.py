@@ -147,6 +147,15 @@ def _can_merge(a: Finding, b: Finding, similarity: Similarity | None = None) -> 
             return True
         if title_sim >= 0.45:
             return True
+        # Two deterministic detectors on the same line in a non-security
+        # category describe the same construct (for example Ruff B006 and the
+        # AST mutable-default rule).
+        if (
+            not has_llm
+            and a.rule_id != b.rule_id
+            and a.category.value != "security"
+        ):
+            return True
     elif dist == 1:
         # Adjacent lines merge when they share an issue family, or when an LLM
         # line reference is clearly close to another finding.
@@ -155,9 +164,13 @@ def _can_merge(a: Finding, b: Finding, similarity: Similarity | None = None) -> 
         if has_llm and title_sim >= 0.6:
             return True
     elif dist <= 3:
-        # An external tool often points a few lines from the built-in rule for
-        # the same defect (for example Bandit B608 next to our SQL rule).
-        if tool_involved and fa and fb and fa == fb:
+        # Different detectors often point a few lines from each other for the
+        # same defect (for example a call line and its shell=True argument, or
+        # Bandit B608 next to our SQL rule).
+        if fa and fb and fa == fb and (
+            tool_involved
+            or (not has_llm and a.rule_id != b.rule_id and a.cwe == b.cwe)
+        ):
             return True
     else:
         return False

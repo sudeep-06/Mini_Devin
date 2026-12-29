@@ -391,12 +391,17 @@ def analyze_python(
         "remove", "setdefault", "sort", "reverse", "update",
     }
 
+    def _name_attr(node: ast.expr) -> bool:
+        # One-level attributes such as `obj.items` or `rule.methods`; nested
+        # chains such as `app.context.cache` are usually module-level caches.
+        return isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)
+
     def _is_attr_alias(value: ast.expr) -> bool:
-        if isinstance(value, ast.Attribute):
+        if _name_attr(value):
             return True
         if isinstance(value, ast.BoolOp):
-            attrs = [v for v in value.values if isinstance(v, ast.Attribute)]
-            others = [v for v in value.values if not isinstance(v, ast.Attribute)]
+            attrs = [v for v in value.values if _name_attr(v)]
+            others = [v for v in value.values if not _name_attr(v)]
             return bool(attrs) and all(
                 isinstance(o, ast.Call)
                 and _dotted(o.func) in {"set", "list", "dict", "frozenset", "tuple"}
@@ -449,24 +454,8 @@ def analyze_python(
             aliases.pop(name, None)
 
     # --- statements --------------------------------------------------------
-    is_test = is_test_path(file_path)
     for node in ast.walk(tree):
-        if isinstance(node, ast.Assert):
-            if is_test:
-                continue
-            line = locate(node.lineno, getattr(node, "end_lineno", node.lineno))
-            add(
-                "Assert statement may be disabled with -O",
-                line,
-                Severity.low,
-                Category.code_quality,
-                "assert-statement",
-                "Python removes `assert` statements when run with the `-O` flag, "
-                "so they must not enforce runtime checks.",
-                "Use an explicit `if not condition: raise ValueError(...)` for runtime checks.",
-                confidence=0.6,
-            )
-        elif isinstance(node, ast.Compare):
+        if isinstance(node, ast.Compare):
             has_identity = any(isinstance(op, (ast.Is, ast.IsNot)) for op in node.ops)
             if has_identity:
                 for comp in node.comparators:
@@ -520,6 +509,7 @@ def analyze_python(
         "httpx.get", "httpx.post", "httpx.put", "httpx.delete", "httpx.patch",
     }
     # Simple local dataflow: names assigned a dynamically built SQL string.
+    is_test = is_test_path(file_path)
     sql_vars: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign) and _looks_like_sql_built(node.value):
@@ -553,7 +543,7 @@ def analyze_python(
         elif full in {
             "pickle.load", "pickle.loads", "_pickle.loads", "cPickle.loads",
             "marshal.loads", "dill.loads", "dill.load",
-        }:
+        } and not is_test:
             add(
                 "Unsafe deserialization",
                 line,
@@ -627,7 +617,7 @@ def analyze_python(
                 cwe="CWE-295",
                 confidence=0.85,
             )
-        elif full == "yaml.load":
+        elif full == "yaml.load" and not is_test:
             loader = keywords.get("Loader")
             loader_name = _dotted(loader.value) if loader is not None else ""
             loader_short = loader_name.rsplit(".", 1)[-1]

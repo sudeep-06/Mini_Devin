@@ -152,6 +152,18 @@ def test_pipeline_runs_external_tools(settings, fake_github, sample_repo):
             assert finding.file_path in {f["filename"] for f in sample_repo.files}
 
 
+def test_pipeline_large_pr_file_cap_warns_and_continues(settings, fake_github, sample_repo):
+    capped = settings.model_copy(update={"max_changed_files": 2})
+    github = FakeGitHub(sample_repo.pr_raw, sample_repo.files, sample_repo.contents)
+    pipe = ReviewPipeline(
+        settings=capped, github=github, llm_provider=NullProvider(), storage=None
+    )
+    report = pipe.run(sample_repo.pr_url)
+    assert len(report.files) == 2
+    assert any("more than 2 changed files" in w for w in report.warnings)
+    assert report.findings
+
+
 def test_storage_roundtrip_and_stats(settings, fake_github, sample_repo):
     pipe = ReviewPipeline(settings=settings, github=fake_github, llm_provider=NullProvider())
     report = pipe.run(sample_repo.pr_url)

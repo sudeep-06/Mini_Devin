@@ -80,7 +80,7 @@ def is_placeholder_secret(value: str) -> bool:
     low = v.lower()
     if low in PLACEHOLDER_VALUES:
         return True
-    if low.startswith(("<", "${", "{{", "%(")):
+    if low.startswith(("<", "$", "{{", "%(")):
         return True
     if len(set(low)) <= 2:
         return True

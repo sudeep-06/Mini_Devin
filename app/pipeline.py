@@ -245,7 +245,7 @@ class ReviewPipeline:
 
         # Step 7: deterministic rules, external tools, heuristics.
         if settings.static_rule_scan:
-            all_findings.extend(scan_static_rules(diffs))
+            all_findings.extend(scan_static_rules(diffs, context))
 
         all_findings.extend(scan_duplicate_code(diffs, units_by_file))
         all_findings.extend(scan_dependencies(diffs))

@@ -1,0 +1,371 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "notes": "Validation set (formerly the first Phase 4 held-out set). Created 2026-12-29; 28 new PRs (22 with no verified findings, 6 intentionally vulnerable demos with 18 verified findings). Its first run exposed general false-positive defects (docstring/comment matches, whitespace-only Ruff rules, noisy Bandit rules, nearby duplicates, shell variable placeholders), so it is kept as a development set. The frozen held-out set is evaluation/heldout.json.",
+  "entries": [
+    {
+      "pr_url": "https://github.com/aakabia/Triage-Gate/pull/2",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Deliberately vulnerable Flask scan target. Six intended issues are present and visible in the added lines.",
+      "expected": [
+        {
+          "file_path": "target_app/app.py",
+          "line": 11,
+          "end_line": 11,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-798",
+          "note": "Hardcoded Flask SECRET_KEY value."
+        },
+        {
+          "file_path": "target_app/app.py",
+          "line": 23,
+          "end_line": 24,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-89",
+          "note": "User input is concatenated into a SQL query and executed."
+        },
+        {
+          "file_path": "target_app/app.py",
+          "line": 32,
+          "end_line": 32,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-78",
+          "note": "User input is concatenated into a shell command with shell=True."
+        },
+        {
+          "file_path": "target_app/app.py",
+          "line": 39,
+          "end_line": 39,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-502",
+          "note": "yaml.load is called with Loader=yaml.Loader on request data."
+        },
+        {
+          "file_path": "target_app/app.py",
+          "line": 47,
+          "end_line": 47,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-328",
+          "note": "Passwords are hashed with unsalted MD5."
+        },
+        {
+          "file_path": "target_app/app.py",
+          "line": 52,
+          "end_line": 52,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-489",
+          "note": "Flask app runs with debug=True."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/liayu01/skills-introduction-to-codeql/pull/4",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds two intentionally vulnerable command-injection demos for CodeQL training.",
+      "expected": [
+        {
+          "file_path": "server/codeql_training_command_injection_demo.py",
+          "line": 13,
+          "end_line": 15,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-78",
+          "note": "subprocess.run runs an f-string command with shell=True."
+        },
+        {
+          "file_path": "server/routes.py",
+          "line": 41,
+          "end_line": 43,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-78",
+          "note": "subprocess.check_output runs an f-string command with shell=True."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/IonMors/securedev-ghas-lab/pull/11",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds a second intentionally vulnerable email lookup query for CodeQL training.",
+      "expected": [
+        {
+          "file_path": "app/database.py",
+          "line": 46,
+          "end_line": 53,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-89",
+          "note": "The query is built with an f-string from the email argument and executed."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/omkz/raksa-vulnerable-demo/pull/3",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds intentionally vulnerable scanner fixture files under src/.",
+      "expected": [
+        {
+          "file_path": "src/unsafe_eval.js",
+          "line": 5,
+          "end_line": 5,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-95",
+          "note": "eval() runs an arbitrary expression."
+        },
+        {
+          "file_path": "src/unsafe_shell.py",
+          "line": 11,
+          "end_line": 11,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-78",
+          "note": "os.system runs an unvalidated command string."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/badboy00777/CodeAlpha_SQLInjectionProtection/pull/6",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds a local vulnerable demo blueprint and tests for it.",
+      "expected": [
+        {
+          "file_path": "app/vulnerable_demo.py",
+          "line": 21,
+          "end_line": 21,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-89",
+          "note": "User input is concatenated into a SQL query that is then executed."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/tomas-sukop/my-dummy-repo-2/pull/1",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds a small pipeline app with intentional security vulnerabilities.",
+      "expected": [
+        {
+          "file_path": "pipeline/app.py",
+          "line": 14,
+          "end_line": 16,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-798",
+          "note": "DB_PASSWORD, API_KEY and SECRET_KEY are hardcoded."
+        },
+        {
+          "file_path": "pipeline/app.py",
+          "line": 47,
+          "end_line": 48,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-89",
+          "note": "User input is concatenated into a SQL query and executed."
+        },
+        {
+          "file_path": "pipeline/app.py",
+          "line": 58,
+          "end_line": 59,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-89",
+          "note": "User input is interpolated into a SQL query with an f-string and executed."
+        },
+        {
+          "file_path": "pipeline/app.py",
+          "line": 70,
+          "end_line": 72,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-78",
+          "note": "Pipeline name is concatenated into a shell command with shell=True."
+        },
+        {
+          "file_path": "pipeline/app.py",
+          "line": 81,
+          "end_line": 82,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-22",
+          "note": "Request filename is joined to a log path and opened without validation."
+        },
+        {
+          "file_path": "pipeline/app.py",
+          "line": 104,
+          "end_line": 104,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-489",
+          "note": "Flask app runs with debug=True."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/Kludex/starlette/pull/3838",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix that rejects out-of-range Host ports, with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/Kludex/starlette/pull/3837",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix that skips UNIX-socket server tuples when building URLs, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/Kludex/starlette/pull/3836",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix that rejects duplicate Content-Disposition headers, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/fastapi/fastapi/pull/17058",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix for bare collections.abc return annotations in streams, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/fastapi/fastapi/pull/17054",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix that sets Content-Length to 0 for 205 responses, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/python-attrs/attrs/pull/1688",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix that applies filter to attrs instances in dicts, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/python-attrs/attrs/pull/1687",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix that short-circuits repr at the limit, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/tox-dev/tox/pull/4829",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix that keeps logs out of JSON and TOML output, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/tox-dev/tox/pull/4791",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix that expands install placeholders in INI environments, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pytest-dev/pytest/pull/15784",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged docs/code fix for color environment variables in --help, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pytest-dev/pytest/pull/15754",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix for pytester re.match handling, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/agronholm/anyio/pull/1568",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix for exceptions reported during test runner shutdown, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/agronholm/anyio/pull/1550",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged change that makes asyncio worker threads daemonic, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/agronholm/anyio/pull/1523",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix for the pytest plugin on KeyboardInterrupt, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/werkzeug/pull/3383",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged update of header parsing helpers, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/werkzeug/pull/3345",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged test client change that writes multipart data to BytesIO, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/urllib3/urllib3/pull/5459",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix that ignores User-Agent casing on Emscripten, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/MustafaAGYAR/python-devsecops-lab/pull/1",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds a hardened Flask demo and CI pipeline. Queries are parameterized, subprocess uses a list, YAML uses safe_load, debug is false, and secrets come from environment variables.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/Johnny-16k/secure-pipeline-assignment-DBU-01198-17/pull/2",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds a safe small JavaScript helper, CI workflow, lockfile and Terraform security group; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/omkz/raksa-vulnerable-demo/pull/1",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Replaces string-built SQL with a parameterized query; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/Kavin-prakash/nightwatch-security-agent/pull/4",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds an offline demo with fictional findings and a test; no verified security issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/Ryandra-TI01/nutech-kelompok3-test/pull/3",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds remediated security helpers (TLS 1.2+, HMAC-SHA256, no shell) and tests; no verified issue.",
+      "expected": []
+    }
+  ]
+}

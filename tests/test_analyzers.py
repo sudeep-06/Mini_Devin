@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from app.analyzers import tools as tools_module
 from app.analyzers.heuristics import (
     scan_dependencies,
     scan_duplicate_code,
@@ -67,6 +68,22 @@ def test_static_rules_ignore_placeholders_and_static_html():
     fd.language = "javascript"
     findings = scan_static_rules([fd])
     assert findings == []
+
+    env = _add_fd("deploy.sh", ['  -e SONAR_TOKEN="$SONAR_TOKEN" \\', 'password = "$DB_PASSWORD"'])
+    assert scan_static_rules([env]) == []
+
+
+def test_static_rules_ignore_comments_and_docstrings():
+    code = (
+        '"""Remove unsafe subprocess shell=True calls from this module."""\n'
+        "# os.system(user_input) is documented here only\n"
+        "def run(cmd):\n"
+        "    return subprocess.run(cmd, shell=True)\n"
+    )
+    fd = _add_fd("app/run.py", code.splitlines())
+    findings = scan_static_rules([fd], {"app/run.py": code})
+    lines = {f.line for f in findings if f.rule_id in {"os-system", "subprocess-shell-true"}}
+    assert lines == {4}
 
 
 def test_static_rules_command_injection_and_unsafe_yaml():
@@ -274,6 +291,7 @@ def test_missing_test_heuristic_skips_demo_and_vulnerable_paths():
         "vulnerability-examples/unsafe.py",
         "app_vulnerable.py",
         "security-demo/vulnerable/ssrf.py",
+        "src/include/handlers/vuln/cmd_inject.py",
     ):
         fd = _add_fd(path, code.splitlines())
         units = {path: parse_python_units(code)[0]}
@@ -333,21 +351,37 @@ def test_dependency_heuristic_flags_insecure_http_url():
     assert ("unpinned-dependency", 4) in pairs
 
 
-def test_python_ast_ignores_assert_rule_in_test_files():
+def test_python_ast_skips_assert_rule():
     code = "def test_ok():\n    assert True\n"
     added = {1: "def test_ok():", 2: "    assert True"}
     assert analyze_python(code, "tests/test_x.py", added) == []
-    assert _rule_ids(analyze_python(code, "app/x.py", added)) == {"assert-statement"}
+    assert analyze_python(code, "app/x.py", added) == []
 
 
 def test_bandit_skips_noisy_rules(settings):
-    code = "import pickle\nimport subprocess\n\ndef run(code):\n    return subprocess.run([code])\n"
+    code = (
+        "import pickle\nimport subprocess\n\n"
+        "def run(code):\n"
+        "    subprocess.run(['ls', '-l'])\n"
+        "    return subprocess.run([code])\n"
+    )
     fd = _add_fd("app/run.py", code.splitlines())
     findings, statuses, _ = run_external_tools([fd], {"app/run.py": code}, settings)
     if statuses.get("bandit") != "ok":
         pytest.skip("bandit is not installed")
     ids = {f.rule_id for f in findings}
-    assert not ids & {"bandit-B403", "bandit-B404"}
+    assert not ids & {"bandit-B101", "bandit-B403", "bandit-B404", "bandit-B603", "bandit-B607"}
+
+
+def test_ruff_skips_whitespace_style_rules(settings):
+    code = "import warnings\n\ndef add(a, b):\n    warnings.warn('old', DeprecationWarning)\n    return a + b"
+    fd = _add_fd("app/calc.py", code.splitlines())
+    findings, statuses, _ = run_external_tools([fd], {"app/calc.py": code}, settings)
+    if statuses.get("ruff") != "ok":
+        pytest.skip("ruff is not installed")
+    ids = {f.rule_id for f in findings}
+    assert "ruff-W292" not in ids
+    assert "ruff-B028" not in ids
 
 
 def test_bandit_skips_sql_extra_rule_in_tests(settings):
@@ -359,6 +393,41 @@ def test_bandit_skips_sql_extra_rule_in_tests(settings):
     if statuses.get("bandit") != "ok":
         pytest.skip("bandit is not installed")
     assert "bandit-B610" not in {f.rule_id for f in findings}
+
+
+def test_gitleaks_chunks_split_by_count_and_size(monkeypatch, tmp_path):
+    files = {}
+    for i in range(5):
+        path = tmp_path / f"file{i}.py"
+        path.write_text("x = 1\n" * 20, encoding="utf-8")
+        files[f"pkg/file{i}.py"] = str(path)
+    monkeypatch.setattr(tools_module, "GITLEAKS_CHUNK_FILES", 2)
+    chunks = tools_module._gitleaks_chunks(files)
+    assert [len(chunk) for chunk in chunks] == [2, 2, 1]
+    assert all(len(chunk) <= 2 for chunk in chunks)
+    monkeypatch.setattr(tools_module, "GITLEAKS_CHUNK_FILES", 8)
+    monkeypatch.setattr(tools_module, "GITLEAKS_CHUNK_BYTES", 60)
+    chunks = tools_module._gitleaks_chunks(files)
+    assert sum(len(chunk) for chunk in chunks) == 5
+    assert all(len(chunk) == 1 for chunk in chunks)
+
+
+def test_gitleaks_chunked_scan_finds_secrets(settings, monkeypatch):
+    monkeypatch.setattr(tools_module, "GITLEAKS_CHUNK_FILES", 1)
+    key = 'AWS_ACCESS_KEY_ID = "AKIAQ5T7Z3XK2MNPQRST"\n'
+    clean = "def add(a, b):\n    return a + b\n"
+    files = {
+        "app/clean.py": clean,
+        "app/key.py": key,
+    }
+    diffs = [
+        build_file_diff({"filename": path, "status": "added", "patch": added_file_patch(text.splitlines())})
+        for path, text in files.items()
+    ]
+    findings, statuses, _ = run_external_tools(diffs, files, settings)
+    if statuses.get("gitleaks") != "ok":
+        pytest.skip("gitleaks is not installed")
+    assert any(f.source.value == "gitleaks" and f.file_path == "app/key.py" for f in findings)
 
 
 def test_external_tools_ignore_context_lines_and_test_asserts(settings):

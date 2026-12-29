@@ -236,8 +236,8 @@ Current measured results (deterministic run, `LLM_PROVIDER=none`, external tools
 | Field | Value |
 |---|---|
 | Date (UTC) | 2026-12-29 |
-| Git commit | `9a86856` (uncommitted Phase 3 changes, `git_dirty=true`) |
-| Run record | `20261229T115334Z-9a86856-phase3-bug-recall-v3` |
+| Git commit | `b126d5e` (uncommitted Phase 4 changes, `git_dirty=true`) |
+| Run record | `20261229T123513Z-b126d5e-phase4-tuning-v4` |
 | Dataset | `evaluation/dataset.json` v1.1.0, sha256 `1ff5c094...` |
 | PRs / expected findings / clean PRs | 51 / 45 / 36 |
 | Security PRs / security expected entries | 11 / 39 |
@@ -248,11 +248,52 @@ Current measured results (deterministic run, `LLM_PROVIDER=none`, external tools
 | Missing-test precision / recall | 0.5000 / 1.0 |
 | False positives / reported findings | 16 / 46 |
 | Source-line accuracy | 1.0 |
-| Average review time | 3040 ms |
+| Average review time | 3115 ms |
 
 Overall precision is still below the trust target (>= 0.80). Overall recall
 (>= 0.60) and bug precision (> 0.50) are met. Phase 2 raised precision from 0.2407 to
-0.6190. Phase 3 raised recall to 0.6667 and bug recall to 1.0000.
+0.6190. Phase 3 raised recall to 0.6667 and bug recall to 1.0000. Phase 4 kept the
+tuning scores unchanged and added a separate held-out evaluation.
+
+### Held-out results
+
+The held-out set is `evaluation/heldout.json` v1.0.0 (22 PRs, 13 expected findings,
+20 clean-library PRs). It is disjoint from the tuning dataset and from the two
+development sets `evaluation/validation.json` and `evaluation/validation-v2.json`.
+Those validation sets came from earlier Phase 4 candidate runs; their failures were
+used only for general analyzer fixes. The frozen held-out set was labeled before its
+scoring run and did not drive rule changes.
+
+| Field | Value |
+|---|---|
+| Date (UTC) | 2026-12-29 |
+| Git commit | `b126d5e` (Phase 4 changes, `git_dirty=true`) |
+| Run record | `20261229T123213Z-b126d5e-heldout-v1.0.0-final` |
+| Dataset | `evaluation/heldout.json` v1.0.0 |
+| PRs / expected findings / clean PRs | 22 / 13 / 20 |
+| Security expected entries | 9 |
+| Overall precision | 0.9231 |
+| Overall recall | 0.9231 |
+| Security precision / recall | 1.0000 / 0.8889 |
+| Bug precision / recall | 1.0000 / 1.0000 |
+| False positives / reported findings | 1 / 13 |
+| Source-line accuracy | 1.0 |
+| Average review time | 3767 ms |
+
+The one missed expected finding is `pickle.loads` inside a test file; the analyzer
+intentionally skips deserialization rules in tests. The one false positive is an
+unused-import line from the same grouped label. Held-out precision meets the Phase 4
+target (>= 0.60).
+
+### Large PRs and Gitleaks chunking
+
+- Large PRs are processed in bounded pieces: up to 100 changed files, 500,000 diff
+  characters, 40 fetched files for context, 200,000 context bytes per file, and 30,000
+  patch characters per file. Files skipped by a cap are reported as warnings; the
+  review still completes.
+- Gitleaks runs on bounded chunks of at most 8 files and 150,000 bytes per chunk, then
+  findings are de-duplicated. A chunk that times out or errors sets a visible note,
+  and findings from the other chunks are kept.
 
 ## Project structure
 

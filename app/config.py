@@ -20,11 +20,11 @@ class Settings(BaseSettings):
     github_token: SecretStr | None = None
     github_api_url: str = "https://api.github.com"
     github_timeout_seconds: float = Field(default=15.0, gt=0)
-    max_changed_files: int = Field(default=40, ge=1)
-    max_diff_chars: int = Field(default=250_000, ge=1)
+    max_changed_files: int = Field(default=100, ge=1)
+    max_diff_chars: int = Field(default=500_000, ge=1)
     max_patch_chars_per_file: int = Field(default=30_000, ge=1)
     max_context_file_bytes: int = Field(default=200_000, ge=1)
-    max_fetch_files: int = Field(default=25, ge=0)
+    max_fetch_files: int = Field(default=40, ge=0)
 
     # LLM
     llm_provider: str = "auto"  # auto | ollama | openrouter | none

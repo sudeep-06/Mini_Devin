@@ -217,6 +217,22 @@ def test_dedupe_merges_adjacent_same_family_findings():
     assert len(kept) == 1
 
 
+def test_dedupe_merges_nearby_same_family_different_rules():
+    ast_finding = _finding(
+        title="Subprocess call with shell=True", line=13, source=Source.ast,
+        sources=["ast"], rule_id="command-injection", cwe="CWE-78",
+        category=Category.security, severity=Severity.high,
+    )
+    static = _finding(
+        title="Subprocess call with shell=True", line=15, source=Source.static_rule,
+        sources=["static_rule"], rule_id="subprocess-shell-true", cwe="CWE-78",
+        category=Category.security, severity=Severity.high,
+    )
+    kept, merged = dedupe_findings([ast_finding, static])
+    assert merged == 1
+    assert len(kept) == 1
+
+
 def test_dedupe_does_not_merge_distinct_findings():
     findings = [
         _finding(

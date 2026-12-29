@@ -1,0 +1,266 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "notes": "Second development set (second Phase 4 candidate held-out run, 21 PRs / 12 expected). Its first run exposed more general noise: assert reporting in library and benchmark code, Ruff B028, Bandit B108 in tests, missing-test findings under vuln/ demo directories, and shared-container-mutation on module caches. Kept as validation only; final frozen held-out is evaluation/heldout.json.",
+  "entries": [
+    {
+      "pr_url": "https://github.com/phiendev/owasp-top10-2025-lab/pull/1",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Deliberately vulnerable Flask lab covering OWASP Top 10:2025. Labeled the added injection, weak-hash and stored-XSS cases.",
+      "expected": [
+        {
+          "file_path": "app/routes/injection.py",
+          "line": 18,
+          "end_line": 20,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-89",
+          "note": "User query text is formatted into a SQL query and executed."
+        },
+        {
+          "file_path": "app/routes/injection.py",
+          "line": 35,
+          "end_line": 36,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-79",
+          "note": "Comment content is rendered into HTML without escaping (stored XSS)."
+        },
+        {
+          "file_path": "app/security.py",
+          "line": 23,
+          "end_line": 23,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-328",
+          "note": "md5() hashes passwords with unsalted MD5."
+        },
+        {
+          "file_path": "app/routes/auth.py",
+          "line": 26,
+          "end_line": 26,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-328",
+          "note": "Registration hashes the password with md5()."
+        },
+        {
+          "file_path": "app/routes/auth.py",
+          "line": 51,
+          "end_line": 51,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-328",
+          "note": "Login compares the password using md5()."
+        },
+        {
+          "file_path": "app/routes/reset.py",
+          "line": 24,
+          "end_line": 24,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-328",
+          "note": "Reset token is derived from hashlib.md5."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/CavanasD/cfms_on_websocket/pull/2",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds intentionally vulnerable teaching handlers for command injection, deserialization and SQL injection.",
+      "expected": [
+        {
+          "file_path": "src/include/handlers/vuln/cmd_inject.py",
+          "line": 41,
+          "end_line": 43,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-78",
+          "note": "Client name is interpolated into a command run with subprocess.run(shell=True)."
+        },
+        {
+          "file_path": "src/include/handlers/vuln/deserialize.py",
+          "line": 41,
+          "end_line": 41,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-502",
+          "note": "pickle.loads runs on attacker-controlled decoded bytes."
+        },
+        {
+          "file_path": "src/include/handlers/vuln/sql_inject.py",
+          "line": 41,
+          "end_line": 45,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-89",
+          "note": "User input is interpolated into a SQL query and executed with SQLAlchemy text()."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/tomfe-terra/aig-bank/pull/3",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Intentionally insecure header authentication for learning purposes.",
+      "expected": [
+        {
+          "file_path": "aig-bank-api/app/api/deps.py",
+          "line": 85,
+          "end_line": 86,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-290",
+          "note": "User id and role are trusted directly from X-User-ID and X-User-Role headers."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/tomfe-terra/aig-bank/pull/4",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Intentionally vulnerable examples: environment variable leak and path traversal validation removed.",
+      "expected": [
+        {
+          "file_path": "aig-bank-api/app/services/admin_service.py",
+          "line": 247,
+          "end_line": 247,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-200",
+          "note": "All environment variables, including secrets, are returned in the API response."
+        },
+        {
+          "file_path": "aig-bank-api/app/utils/validators.py",
+          "line": 487,
+          "end_line": 491,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-22",
+          "note": "The parent-directory check was removed from validate_log_filename, allowing path traversal."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/python-attrs/attrs/pull/1685",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix for deep recursion in repr, with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/python-attrs/attrs/pull/1689",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds a benchmark function only; no verified bug or security issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/tox-dev/tox/pull/4789",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix that accepts paths with spaces after an equals sign, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/tox-dev/tox/pull/4787",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix that reports when tox cannot create change_dir, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/tox-dev/tox/pull/4785",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix that expands INI ranges with surrounding space, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pytest-dev/pytest/pull/15716",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged assertion comparison fix with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pytest-dev/pytest/pull/15707",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix that shows source lines for exceptions in later match cases, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pytest-dev/pytest/pull/15699",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged fix for removing read-only content in tmpdir, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/click/pull/3941",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged cleanup of unused private stream helpers, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/click/pull/3929",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged deprecation removal across core and testing modules, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/click/pull/3936",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged dependency requirement update in docs, examples and project config; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/werkzeug/pull/3347",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged reloader change that requires watchdog>=7, with tests; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/jinja/pull/2097",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged minimum dependency bump in project config; no verified issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/urllib3/urllib3/pull/5430",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged docs and security reporting policy update; no code issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/psf/requests/pull/7670",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged CI workflow fix for urllib3 1.x; no code issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/Textualize/rich/pull/4080",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Merged version bump in changelog and project config; no code issue.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/Kludex/starlette/pull/3835",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds a routing benchmark only; no verified bug or security issue.",
+      "expected": []
+    }
+  ]
+}

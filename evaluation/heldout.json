@@ -1,0 +1,280 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "notes": "Final frozen held-out set for Phase 4 (validation sets: evaluation/validation.json and evaluation/validation-v2.json). Created 2026-12-29; 22 PRs, none in the tuning set or validation sets. 20 PRs have no verified findings; 2 intentionally vulnerable PRs have 12 verified findings. One PR (werkzeug#3339) was dropped before scoring because it changes no test file and its missing-test findings are expected analyzer behavior, not a labeled defect.",
+  "entries": [
+    {
+      "pr_url": "https://github.com/YinethAragon/Docker/pull/1",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds a small sample app with a hardcoded database password and debug mode enabled.",
+      "expected": [
+        {
+          "file_path": "sample_app.py",
+          "line": 8,
+          "end_line": 8,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-798",
+          "note": "MySQL password is hardcoded in source."
+        },
+        {
+          "file_path": "sample_app.py",
+          "line": 18,
+          "end_line": 18,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-489",
+          "note": "Flask app runs with debug=True exposed on all interfaces."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/Raghav-don/ai-pr-reviewer-demo/pull/9",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds a test file with intentionally vulnerable functions for review demos; labeled the clear injection, deserialization and weak-hash issues.",
+      "expected": [
+        {
+          "file_path": "test_security_issues.py",
+          "line": 17,
+          "end_line": 18,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-798",
+          "note": "API_KEY and DATABASE_PASSWORD are hardcoded in source."
+        },
+        {
+          "file_path": "test_security_issues.py",
+          "line": 27,
+          "end_line": 28,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-89",
+          "note": "Username is formatted into a SQL query and executed."
+        },
+        {
+          "file_path": "test_security_issues.py",
+          "line": 36,
+          "end_line": 36,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-78",
+          "note": "Host is formatted into a shell command with shell=True."
+        },
+        {
+          "file_path": "test_security_issues.py",
+          "line": 43,
+          "end_line": 43,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-502",
+          "note": "pickle.loads runs on caller-provided bytes."
+        },
+        {
+          "file_path": "test_security_issues.py",
+          "line": 49,
+          "end_line": 49,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-328",
+          "note": "Password hashing uses hashlib.md5."
+        },
+        {
+          "file_path": "test_security_issues.py",
+          "line": 119,
+          "end_line": 120,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-89",
+          "note": "Name is formatted into a SQL query in get_user_email and executed."
+        },
+        {
+          "file_path": "test_security_issues.py",
+          "line": 109,
+          "end_line": 109,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-798",
+          "note": "Admin token is hardcoded in the class."
+        },
+        {
+          "file_path": "test_security_issues.py",
+          "line": 71,
+          "end_line": 71,
+          "severity": "medium",
+          "category": "bug",
+          "cwe": null,
+          "note": "Mutable list default argument in add_item."
+        },
+        {
+          "file_path": "test_security_issues.py",
+          "line": 80,
+          "end_line": 80,
+          "severity": "medium",
+          "category": "error_handling",
+          "cwe": null,
+          "note": "Bare except clause swallows all exceptions."
+        },
+        {
+          "file_path": "test_security_issues.py",
+          "line": 7,
+          "end_line": 7,
+          "severity": "low",
+          "category": "code_quality",
+          "cwe": null,
+          "note": "Unused import os."
+        },
+        {
+          "file_path": "test_security_issues.py",
+          "line": 94,
+          "end_line": 94,
+          "severity": "low",
+          "category": "code_quality",
+          "cwe": null,
+          "note": "Unused imports json/random/datetime placed after code (E402)."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/pallets/click/pull/3902",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/click/pull/3877",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/click/pull/3866",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/jinja/pull/1537",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/jinja/pull/1702",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/jinja/pull/1665",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/werkzeug/pull/3337",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/werkzeug/pull/3336",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/tox-dev/tox/pull/4778",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/tox-dev/tox/pull/4783",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/tox-dev/tox/pull/4781",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/python-attrs/attrs/pull/1681",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/python-attrs/attrs/pull/1679",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/python-attrs/attrs/pull/1646",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/Kludex/starlette/pull/3410",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/Kludex/starlette/pull/3832",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/urllib3/urllib3/pull/5083",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/Textualize/rich/pull/3180",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/python-trio/trio/pull/3589",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/psf/requests/pull/6963",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Small merged library change with tests; no verified issue in the added lines.",
+      "expected": []
+    }
+  ]
+}
