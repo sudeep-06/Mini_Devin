@@ -226,8 +226,31 @@ python scripts/evaluate.py --dataset evaluation/dataset.json --out evaluation/re
 python scripts/evaluate.py --dataset evaluation/dataset.json --reports-dir saved_reports/
 ```
 
-No evaluation scores are shipped in this repository because scores must come from real
-public PRs with findings verified by a person; see `evaluation/README.md`.
+Scores below come from a real run on the hand-verified dataset. Every run record also
+stores the commit SHA, dataset version and hash, config and full per-PR findings under
+`evaluation/results/runs/`. Use `scripts/compare_runs.py` to compare two runs finding by
+finding. See `evaluation/README.md` for the scoring rules.
+
+Current measured results (deterministic run, `LLM_PROVIDER=none`, external tools on):
+
+| Field | Value |
+|---|---|
+| Date (UTC) | 2026-12-29 |
+| Git commit | `e4ef9af` (uncommitted Phase 1 changes, `git_dirty=true`) |
+| Dataset | `evaluation/dataset.json` v1.1.0, sha256 `1ff5c094...` |
+| PRs / expected findings / clean PRs | 51 / 45 / 36 |
+| Security PRs / security expected entries | 11 / 39 |
+| Overall precision | 0.2407 |
+| Overall recall | 0.5778 |
+| Bug precision / recall | 0.0000 / 0.0000 |
+| Security precision / recall | 0.4068 / 0.6154 |
+| Missing-test precision / recall | 0.0541 / 1.0 |
+| False positives / reported findings | 82 / 108 |
+| Source-line accuracy | 1.0 |
+| Average review time | 3219 ms |
+
+These numbers are far from the trust targets (overall precision >= 0.80, recall >= 0.60,
+bug precision > 0.50). The dataset is expanded first so later changes can be measured.
 
 ## Project structure
 

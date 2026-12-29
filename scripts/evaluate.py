@@ -16,10 +16,13 @@ Example:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -53,6 +56,10 @@ class Metrics:
     sec_tp: int = 0
     test_expected: int = 0
     test_matched: int = 0
+    category_expected: dict[str, int] = field(default_factory=dict)
+    category_matched_expected: dict[str, int] = field(default_factory=dict)
+    category_findings: dict[str, int] = field(default_factory=dict)
+    category_tp: dict[str, int] = field(default_factory=dict)
     per_pr: list[dict[str, Any]] = field(default_factory=list)
 
     def ratio(self, num: int, den: int) -> float | None:
@@ -62,6 +69,21 @@ class Metrics:
         precision = self.ratio(self.matched_total, self.findings_total)
         recall = self.ratio(self.matched_total, self.expected_total)
         fpr = self.ratio(self.false_positives, self.findings_total)
+        category_metrics: dict[str, dict[str, Any]] = {}
+        for cat in sorted(set(self.category_expected) | set(self.category_findings)):
+            category_metrics[cat] = {
+                "expected": self.category_expected.get(cat, 0),
+                "matched_expected": self.category_matched_expected.get(cat, 0),
+                "reported": self.category_findings.get(cat, 0),
+                "true_positives": self.category_tp.get(cat, 0),
+                "precision": self.ratio(
+                    self.category_tp.get(cat, 0), self.category_findings.get(cat, 0)
+                ),
+                "recall": self.ratio(
+                    self.category_matched_expected.get(cat, 0),
+                    self.category_expected.get(cat, 0),
+                ),
+            }
         return {
             "total_prs": self.total_prs,
             "expected_findings": self.expected_total,
@@ -82,6 +104,7 @@ class Metrics:
             "average_review_processing_time_ms": int(sum(self.durations_ms) / len(self.durations_ms))
             if self.durations_ms
             else None,
+            "category_metrics": category_metrics,
         }
 
 
@@ -167,6 +190,12 @@ def evaluate_pr(
     # Bug metrics
     for j, exp in enumerate(expected):
         cat = str(exp.get("category") or "").lower()
+        cat_key = cat or "unknown"
+        metrics.category_expected[cat_key] = metrics.category_expected.get(cat_key, 0) + 1
+        if j in matched_expected:
+            metrics.category_matched_expected[cat_key] = (
+                metrics.category_matched_expected.get(cat_key, 0) + 1
+            )
         if cat in BUG_CATEGORIES:
             metrics.bug_expected += 1
             if j in matched_expected:
@@ -182,6 +211,10 @@ def evaluate_pr(
 
     for i, finding in enumerate(findings):
         cat = str(finding.get("category") or "").lower()
+        cat_key = cat or "unknown"
+        metrics.category_findings[cat_key] = metrics.category_findings.get(cat_key, 0) + 1
+        if i in matched_findings:
+            metrics.category_tp[cat_key] = metrics.category_tp.get(cat_key, 0) + 1
         if cat in BUG_CATEGORIES:
             metrics.bug_findings += 1
             if i in matched_findings:
@@ -218,11 +251,25 @@ def evaluate_pr(
     if duration_ms:
         metrics.durations_ms.append(int(duration_ms))
 
+    reported_light = [
+        {
+            "file_path": f.get("file_path"),
+            "line": f.get("line"),
+            "severity": f.get("severity"),
+            "category": f.get("category"),
+            "title": f.get("title"),
+            "source": f.get("source"),
+            "rule_id": f.get("rule_id"),
+            "confidence": f.get("confidence"),
+        }
+        for f in findings
+    ]
     per_pr = {
         "pr_url": entry.get("pr_url"),
         "expected": len(expected),
         "reported": len(findings),
         "matched": len(matched_findings),
+        "reported_findings": reported_light,
         "missed_expected": [expected[j] for j in range(len(expected)) if j not in matched_expected],
         "false_positives": [findings[i] for i in range(len(findings)) if i not in matched_findings],
         "duration_ms": duration_ms,
@@ -278,6 +325,60 @@ def render_markdown(summary: dict[str, Any], per_pr: list[dict[str, Any]]) -> st
     return "\n".join(lines) + "\n"
 
 
+def _git_metadata() -> dict[str, Any]:
+    info: dict[str, Any] = {"git_commit": None, "git_branch": None, "git_dirty": None}
+    try:
+        commit = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=5
+        )
+        if commit.returncode == 0:
+            info["git_commit"] = commit.stdout.strip() or None
+        branch = subprocess.run(
+            ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        if branch.returncode == 0:
+            info["git_branch"] = branch.stdout.strip() or None
+        status = subprocess.run(
+            ["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True, timeout=5
+        )
+        if status.returncode == 0:
+            info["git_dirty"] = bool(status.stdout.strip())
+    except Exception:
+        pass
+    return info
+
+
+def _settings_config(settings: Any | None) -> dict[str, Any]:
+    if settings is None:
+        return {"mode": "saved_reports"}
+    return {
+        "mode": "live",
+        "llm_provider": settings.llm_provider,
+        "ollama_model": settings.ollama_model,
+        "openrouter_model": settings.openrouter_model,
+        "enable_embeddings": settings.enable_embeddings,
+        "run_external_tools": settings.run_external_tools,
+        "max_changed_files": settings.max_changed_files,
+        "max_context_file_bytes": settings.max_context_file_bytes,
+        "tool_timeout_seconds": settings.tool_timeout_seconds,
+    }
+
+
+def _dataset_version(dataset: Any, dataset_path: Path) -> tuple[str, str | None]:
+    version = ""
+    if isinstance(dataset, dict):
+        version = str(dataset.get("version") or "")
+    try:
+        digest = hashlib.sha256(dataset_path.read_bytes()).hexdigest()
+    except OSError:
+        digest = None
+    return (version or "unversioned"), digest
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Evaluate Mini Devin on manually verified PR findings.")
     parser.add_argument("--dataset", required=True, help="Path to the verified dataset JSON file")
@@ -287,6 +388,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--out", help="Write the results JSON to this path")
     parser.add_argument("--no-llm", action="store_true", help="Disable the LLM while running reviews")
+    parser.add_argument(
+        "--runs-dir",
+        default=str(ROOT / "evaluation" / "results" / "runs"),
+        help="Directory where each run record JSON is stored",
+    )
+    parser.add_argument(
+        "--no-run-record",
+        action="store_true",
+        help="Do not write a run record JSON file",
+    )
+    parser.add_argument("--label", default="", help="Optional label added to the run id")
     args = parser.parse_args(argv)
 
     dataset_path = Path(args.dataset)
@@ -305,6 +417,7 @@ def main(argv: list[str] | None = None) -> int:
         saved_reports = _load_reports_dir(Path(args.reports_dir))
 
     pipeline = None
+    settings: Any | None = None
     if not saved_reports:
         from app.config import Settings
         from app.pipeline import ReviewPipeline
@@ -341,7 +454,26 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     summary = metrics.summary()
+    created_at = datetime.now(timezone.utc)
+    dataset_version, dataset_sha256 = _dataset_version(dataset, dataset_path)
+    git_info = _git_metadata()
+    commit = git_info.get("git_commit") or "nogit"
+    run_id = created_at.strftime("%Y%m%dT%H%M%SZ") + "-" + commit[:7]
+    if args.label:
+        run_id += "-" + args.label
+    metadata = {
+        "run_id": run_id,
+        "created_at": created_at.isoformat(),
+        "git_commit": git_info.get("git_commit"),
+        "git_branch": git_info.get("git_branch"),
+        "git_dirty": git_info.get("git_dirty"),
+        "dataset_path": str(dataset_path),
+        "dataset_version": dataset_version,
+        "dataset_sha256": dataset_sha256,
+        "config": _settings_config(settings),
+    }
     output = {
+        "metadata": metadata,
         "summary": summary,
         "per_pr": metrics.per_pr,
         "note": (
@@ -356,6 +488,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Results written to {args.out} and {markdown_path}")
     else:
         print(json.dumps(output, indent=2))
+    if not args.no_run_record:
+        runs_dir = Path(args.runs_dir)
+        runs_dir.mkdir(parents=True, exist_ok=True)
+        record_path = runs_dir / f"{run_id}.json"
+        record_path.write_text(json.dumps(output, indent=2), encoding="utf-8")
+        print(f"Run record written to {record_path}")
     return 0
 
 

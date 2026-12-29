@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "version": "1.0.0",
   "notes": "Template only. Replace the placeholder PR and findings with public PRs you reviewed by hand. Do not treat this file as evaluation results.",
   "entries": [
     {

@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
-  "notes": "Hand-verified dataset built on 2026-12-28 from public GitHub PR diffs and full PR head files. Each diff and the surrounding head-version code were read before expected entries were written. Only confirmed issues are listed; style preferences are not recorded. Entries with an empty expected list were reviewed and judged free of new defects in the added lines, so findings reported for them count as false positives.",
+  "version": "1.1.0",
+  "notes": "Hand-verified dataset. The original PRs were verified on 2026-12-28; encode/httpcore#1117 was replaced on 2026-12-29 because GitHub now returns 404 for that PR. On 2026-12-29 the dataset was expanded to public PRs with small merged changes. Security cases come from public PRs that add deliberately vulnerable example, training or lab code (several files say so in comments/docstrings), plus one PR that adds a vulnerable and a fixed library version. Each expected line was checked against the PR's added lines. Entries with an empty expected list were reviewed and judged free of new defects in the added lines, so findings reported for them count as false positives.",
   "entries": [
     {
       "pr_url": "https://github.com/psf/requests/pull/7520",
@@ -34,10 +35,10 @@
       "expected": []
     },
     {
-      "pr_url": "https://github.com/encode/httpcore/pull/1117",
+      "pr_url": "https://github.com/pallets/werkzeug/pull/3298",
       "verified_by": "manual review (Freebuff assistant)",
-      "verified_at": "2026-12-28",
-      "review_note": "URL.__init__ rejects bool and non-int ports when components are passed. String URLs are parsed by urllib.parse, which already validates the port. Tests cover True, False, float and str ports. No confirmed issue.",
+      "verified_at": "2026-12-29",
+      "review_note": "ProxyFix no longer writes SERVER_NAME or SERVER_PORT; the change is small and the proxy-fix tests are updated to the new expected host/port behavior.",
       "expected": []
     },
     {
@@ -108,6 +109,676 @@
           "note": "UNIXDatagramSocket.aclose has the same misplaced guard around abort/cancel_shielded_checkpoint; the maintainer review comment states a concurrent aclose_forcefully returns before the socket is closed. Not runtime-verified on Windows here."
         }
       ]
+    },
+    {
+      "pr_url": "https://github.com/ultradevx/oopsdex/pull/1203",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds an example FastAPI handler that builds an SQL query with an f-string from the request query parameter. The file comment and code confirm the SQL injection. No other issue in the added lines.",
+      "expected": [
+        {
+          "file_path": "examples/python/sql-injection.fastapi.py",
+          "line": 18,
+          "end_line": 18,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-89",
+          "note": "User-controlled name from the query string is interpolated into the SQL query with an f-string."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/fierysunset22/codex-security-sample/pull/1",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds three deliberately vulnerable TS/TSX examples (XSS, path traversal, SQL injection). Each example has a comment saying it is a vulnerability sample and is not registered with the app. Each added handler contains the corresponding security flaw.",
+      "expected": [
+        {
+          "file_path": "vulnerability-examples/unsafe-comment.tsx",
+          "line": 6,
+          "end_line": 6,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-79",
+          "note": "The request query value is inserted unescaped into an HTML response body (reflected XSS)."
+        },
+        {
+          "file_path": "vulnerability-examples/unsafe-file.ts",
+          "line": 8,
+          "end_line": 8,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-22",
+          "note": "The request filename is joined to a base directory without validation, allowing path traversal."
+        },
+        {
+          "file_path": "vulnerability-examples/unsafe-search.ts",
+          "line": 6,
+          "end_line": 6,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-89",
+          "note": "The request query value is interpolated into a SQL statement with a template literal."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/tarunbk-sys/semgrep-demo1/pull/3",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds pr-test/vulnerable_example.py, a file explicitly marked as having deliberate security problems for PR scan testing. The added code contains SQL injection, command injection, eval, unsafe pickle/yaml loading, weak MD5 password hashing, disabled TLS verification, reflected XSS and debug mode.",
+      "expected": [
+        {
+          "file_path": "pr-test/vulnerable_example.py",
+          "line": 19,
+          "end_line": 19,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-89",
+          "note": "SQL query built with % string formatting from the name argument."
+        },
+        {
+          "file_path": "pr-test/vulnerable_example.py",
+          "line": 24,
+          "end_line": 24,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-78",
+          "note": "subprocess.run is called with shell=True and an unvalidated command string."
+        },
+        {
+          "file_path": "pr-test/vulnerable_example.py",
+          "line": 28,
+          "end_line": 28,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-78",
+          "note": "os.system runs an unvalidated command string."
+        },
+        {
+          "file_path": "pr-test/vulnerable_example.py",
+          "line": 33,
+          "end_line": 33,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-95",
+          "note": "eval runs an arbitrary expression from input."
+        },
+        {
+          "file_path": "pr-test/vulnerable_example.py",
+          "line": 38,
+          "end_line": 38,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-502",
+          "note": "pickle.loads deserializes untrusted data."
+        },
+        {
+          "file_path": "pr-test/vulnerable_example.py",
+          "line": 43,
+          "end_line": 43,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-502",
+          "note": "yaml.load is called without a safe Loader."
+        },
+        {
+          "file_path": "pr-test/vulnerable_example.py",
+          "line": 48,
+          "end_line": 48,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-916",
+          "note": "MD5 is used to hash a password."
+        },
+        {
+          "file_path": "pr-test/vulnerable_example.py",
+          "line": 53,
+          "end_line": 53,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-295",
+          "note": "requests.get disables TLS certificate verification with verify=False."
+        },
+        {
+          "file_path": "pr-test/vulnerable_example.py",
+          "line": 58,
+          "end_line": 58,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-79",
+          "note": "Request parameter is concatenated into an HTML response without escaping."
+        },
+        {
+          "file_path": "pr-test/vulnerable_example.py",
+          "line": 62,
+          "end_line": 62,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-489",
+          "note": "Flask app runs with debug=True and host 0.0.0.0."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/K-Mirembe-Mercy/SecureCodeReview/pull/2",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds app_vulnerable.py, an explicitly intentionally vulnerable Flask training app with nine marked flaws. Confirmed in added lines: hardcoded secret key, unsalted MD5 password hash, SQL injection, command injection, path traversal, reflected XSS, insecure pickle deserialization and debug mode.",
+      "expected": [
+        {
+          "file_path": "app_vulnerable.py",
+          "line": 24,
+          "end_line": 24,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-798",
+          "note": "Flask secret_key is hardcoded to a guessable value."
+        },
+        {
+          "file_path": "app_vulnerable.py",
+          "line": 50,
+          "end_line": 50,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-916",
+          "note": "Passwords are hashed with unsalted MD5."
+        },
+        {
+          "file_path": "app_vulnerable.py",
+          "line": 74,
+          "end_line": 77,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-89",
+          "note": "Login query is built with an f-string from username and password hash."
+        },
+        {
+          "file_path": "app_vulnerable.py",
+          "line": 90,
+          "end_line": 92,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-78",
+          "note": "Host from the query string is interpolated into a ping command run with shell=True."
+        },
+        {
+          "file_path": "app_vulnerable.py",
+          "line": 100,
+          "end_line": 100,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-22",
+          "note": "send_file uses os.path.join with an unvalidated request name."
+        },
+        {
+          "file_path": "app_vulnerable.py",
+          "line": 107,
+          "end_line": 107,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-79",
+          "note": "Request value is reflected into an HTML response without escaping."
+        },
+        {
+          "file_path": "app_vulnerable.py",
+          "line": 125,
+          "end_line": 125,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-502",
+          "note": "pickle.loads deserializes form data from the request."
+        },
+        {
+          "file_path": "app_vulnerable.py",
+          "line": 130,
+          "end_line": 130,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-489",
+          "note": "App runs with debug=True."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/hamasfaa/kestrel/pull/4",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds a lab-only app whose docstring and comments state it has a deliberate command injection flaw. In main.py the host query parameter is interpolated into a ping command run with shell=True.",
+      "expected": [
+        {
+          "file_path": "apps/vulnerable-app/src/vulnerable_app/main.py",
+          "line": 36,
+          "end_line": 38,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-78",
+          "note": "host query parameter is interpolated into a shell command line run with shell=True."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/noaRoblesLevy/QN-SENTRY/pull/113",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds an intentionally vulnerable lab target. The app docstring says the login and search build SQL by string concatenation. Both queries do exactly that.",
+      "expected": [
+        {
+          "file_path": "testenv/vm/vuln-app/app.py",
+          "line": 103,
+          "end_line": 103,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-89",
+          "note": "Login SQL query is built with an f-string from username and password."
+        },
+        {
+          "file_path": "testenv/vm/vuln-app/app.py",
+          "line": 117,
+          "end_line": 117,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-89",
+          "note": "Search SQL query is built with an f-string from the q parameter."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/Akash11-bit-web/github_codeql_check/pull/2",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds a Flask route whose query uses an f-string with the username request parameter, marked as intentionally vulnerable in a comment.",
+      "expected": [
+        {
+          "file_path": "main.py",
+          "line": 15,
+          "end_line": 15,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-89",
+          "note": "username query parameter is interpolated into the SQL query with an f-string."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/Shivanshggz/security-gated-pipeline/pull/22",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds a Flask /run route that passes the cmd query parameter to subprocess.call with shell=True.",
+      "expected": [
+        {
+          "file_path": "app/main.py",
+          "line": 24,
+          "end_line": 24,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-78",
+          "note": "User-controlled cmd query parameter runs through a shell with shell=True."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/euick0/leaseweb/pull/14",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds a vulnerable demo library meridian-auth 1.0.0 with an intentionally weak session check: verify_session accepts a token with an empty signature. The PR also adds a fixed 1.0.1. The probe file and app docstring confirm the intended vulnerability.",
+      "expected": [
+        {
+          "file_path": "meridian-libs/meridian-auth/1.0.0/src/meridian_auth/session.py",
+          "line": 44,
+          "end_line": 45,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-347",
+          "note": "The signature is checked only when present, so a token with an empty signature is trusted and admin sessions can be forged."
+        },
+        {
+          "file_path": "meridian-libs/meridian-auth/1.0.0/src/meridian_auth/session.py",
+          "line": 13,
+          "end_line": 13,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-798",
+          "note": "Session signing secret falls back to a hardcoded default when the env var is missing."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/cldv-yamamoto/variety-repo/pull/17",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds security-demo/vulnerable files, each labelled DEMO ONLY and naming the CWE. Confirmed in added lines: unsafe pickle and yaml loading, path traversal, SSRF, XSS, and open redirect. The dummy credential files are explicitly fake demo values and are not recorded as real secrets.",
+      "expected": [
+        {
+          "file_path": "security-demo/vulnerable/insecure_deserialization.py",
+          "line": 10,
+          "end_line": 10,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-502",
+          "note": "pickle.loads is used on decoded input."
+        },
+        {
+          "file_path": "security-demo/vulnerable/insecure_deserialization.py",
+          "line": 14,
+          "end_line": 14,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-502",
+          "note": "yaml.load is called with Loader=yaml.Loader."
+        },
+        {
+          "file_path": "security-demo/vulnerable/path_traversal.py",
+          "line": 11,
+          "end_line": 11,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-22",
+          "note": "Request file name is concatenated to /srv/files/ without validation."
+        },
+        {
+          "file_path": "security-demo/vulnerable/ssrf.py",
+          "line": 12,
+          "end_line": 12,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-918",
+          "note": "requests.get fetches an arbitrary URL from the request query string."
+        },
+        {
+          "file_path": "security-demo/vulnerable/xss.js",
+          "line": 7,
+          "end_line": 7,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-79",
+          "note": "req.query.q is concatenated into an HTML response."
+        },
+        {
+          "file_path": "security-demo/vulnerable/open_redirect.js",
+          "line": 7,
+          "end_line": 7,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-601",
+          "note": "res.redirect uses req.query.next without validation."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/AgentLatch/agent-latch/pull/138",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds a deliberately insecure demo agent project shipped with the package. The demo files are documented as planted findings. Confirmed in added lines: shell=True tool, arbitrary URL fetch, arbitrary file write, and a code-execution runner with no human input and no Docker.",
+      "expected": [
+        {
+          "file_path": "src/agent_latch/demo_project/tools.py",
+          "line": 10,
+          "end_line": 10,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-78",
+          "note": "run_shell runs an arbitrary command with shell=True."
+        },
+        {
+          "file_path": "src/agent_latch/demo_project/tools.py",
+          "line": 14,
+          "end_line": 14,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-918",
+          "note": "fetch_page requests an arbitrary URL passed to the tool."
+        },
+        {
+          "file_path": "src/agent_latch/demo_project/orchestrator.py",
+          "line": 11,
+          "end_line": 11,
+          "severity": "medium",
+          "category": "security",
+          "cwe": "CWE-22",
+          "note": "write_report opens a caller-supplied path for writing."
+        },
+        {
+          "file_path": "src/agent_latch/demo_project/orchestrator.py",
+          "line": 27,
+          "end_line": 27,
+          "severity": "high",
+          "category": "security",
+          "cwe": "CWE-94",
+          "note": "Runner executes model-written code on the host with use_docker=False and human_input_mode=NEVER."
+        }
+      ]
+    },
+    {
+      "pr_url": "https://github.com/pallets/flask/pull/6133",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds an app.query route decorator that delegates to _method_route('QUERY', ...) and extends the method-route test to cover query.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/flask/pull/6096",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Replaces partition(':') host parsing with urlsplit so IPv6 hosts work in run() and session_transaction; adds IPv6 tests.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/werkzeug/pull/3357",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Decodes request.query_string with the url_quote error handler so invalid bytes stay percent encoded; adds a test for invalid UTF-8.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/werkzeug/pull/3304",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Deprecates responder through a module __getattr__ and removes its old test. The deprecation wrapper is simple and does not change the wrapped function.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/jinja/pull/2062",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "urlize no longer treats a value like @a@b as an email address; a regression test is added.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/jinja/pull/2061",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Environment.overlay(enable_async) now uses the missing sentinel so the value is inherited when omitted; a test is added.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/psf/requests/pull/7671",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "guess_filename now compares bytes and str names with the right literal types and returns basename; tests are updated.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/urllib3/urllib3/pull/5347",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Container.__getitem__ uses move_to_end so the stored key object is kept; a regression test is added.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/marshmallow-code/marshmallow/pull/3141",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "TemporalField deserialization now also catches OverflowError; tests cover overflow inputs.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/marshmallow-code/marshmallow/pull/3140",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Length validator now checks min and max with 'is not None' so zero values are not treated as absent; tests are added.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/python-trio/trio/pull/3562",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "MockClock.rate now rejects NaN like a negative rate; tests are updated.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/tox-dev/tox/pull/4810",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "ToxProject.structure reads fixture files as UTF-8; the test uses a non-ASCII value.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pytest-dev/pytest/pull/15697",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Removes an obsolete pylint disable comment and replaces a NaN literal in a test; no runtime behavior change.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/python-attrs/attrs/pull/1678",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "asdict uses val.__class__ for attrs detection so weakref proxies recurse; tests are added.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/Textualize/rich/pull/4077",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "FileProxy.isatty now delegates to the wrapped file; a regression test is added.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/agronholm/anyio/pull/1471",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "dir() now lists lazy submodules and deprecated aliases; tests are added.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/agronholm/anyio/pull/1521",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "MultiListener.aclose uses AsyncExitStack so every listener closes on error or cancellation; a test is added.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/agronholm/anyio/pull/1519",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "BlockingPortal task status converts a second started() InvalidStateError into RuntimeError; a test is added.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/agronholm/anyio/pull/1501",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "A PathLike command is wrapped in a list so run_process/open_process do not run it through the shell; a regression test is added.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/python-attrs/attrs/pull/1690",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "astuple checks v.__class__ so direct weakref proxies recurse into attrs instances; a test is added.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/Textualize/rich/pull/3944",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "get_character_cell_size returns 1 for codepoints above the width table; a regression test is added.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/flask/pull/6095",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Test-only change replacing a private monkeypatch fixture API in the test files.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/flask/pull/5829",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Documentation typo and markup fixes only.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/jinja/pull/2064",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Documentation-only change fixing triple-quote examples.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pallets/jinja/pull/2063",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Documentation-only change adding the SandboxedNativeEnvironment pattern.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/urllib3/urllib3/pull/5456",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Documentation typo fix only.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/urllib3/urllib3/pull/5434",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Documentation-only change removing an outdated recommendation.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/Textualize/rich/pull/4007",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Adds regression tests for VS16 handling in split cells; no source change.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/agronholm/anyio/pull/1473",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Documentation-only duplicated word removal.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pytest-dev/pytest/pull/15676",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Test-only change guarding against shared Warning instances.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/pytest-dev/pytest/pull/15654",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Documentation-only addition for Windows venv activation.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/tox-dev/tox/pull/4777",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Test-only change checking pip seed redaction with virtualenv 21.19.",
+      "expected": []
+    },
+    {
+      "pr_url": "https://github.com/python-attrs/attrs/pull/1640",
+      "verified_by": "manual review (Freebuff assistant)",
+      "verified_at": "2026-12-29",
+      "review_note": "Documentation typo fix only.",
+      "expected": []
     }
   ]
 }
