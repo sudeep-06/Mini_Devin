@@ -236,21 +236,23 @@ Current measured results (deterministic run, `LLM_PROVIDER=none`, external tools
 | Field | Value |
 |---|---|
 | Date (UTC) | 2026-12-29 |
-| Git commit | `e4ef9af` (uncommitted Phase 1 changes, `git_dirty=true`) |
+| Git commit | `fab1866` (uncommitted Phase 2 changes, `git_dirty=true`) |
+| Run record | `20261229T113516Z-fab1866-phase2-fp-kill-v2` |
 | Dataset | `evaluation/dataset.json` v1.1.0, sha256 `1ff5c094...` |
 | PRs / expected findings / clean PRs | 51 / 45 / 36 |
 | Security PRs / security expected entries | 11 / 39 |
-| Overall precision | 0.2407 |
+| Overall precision | 0.6190 |
 | Overall recall | 0.5778 |
 | Bug precision / recall | 0.0000 / 0.0000 |
-| Security precision / recall | 0.4068 / 0.6154 |
-| Missing-test precision / recall | 0.0541 / 1.0 |
-| False positives / reported findings | 82 / 108 |
+| Security precision / recall | 0.6486 / 0.6154 |
+| Missing-test precision / recall | 0.5000 / 1.0 |
+| False positives / reported findings | 16 / 42 |
 | Source-line accuracy | 1.0 |
-| Average review time | 3219 ms |
+| Average review time | 3147 ms |
 
-These numbers are far from the trust targets (overall precision >= 0.80, recall >= 0.60,
-bug precision > 0.50). The dataset is expanded first so later changes can be measured.
+These numbers are below the trust targets (overall precision >= 0.80, recall >= 0.60,
+bug precision > 0.50). Phase 2 raised precision from 0.2407 to 0.6190 with recall kept
+above 0.50 (0.5778). Phase 3 targets bug recall.
 
 ## Project structure
 
@@ -280,7 +282,9 @@ evaluation/          Dataset format and instructions
 ## Known limitations
 
 - Missing-test detection is name-based and heuristic; it does not run tests or measure
-  coverage.
+  coverage. It reports a finding only for source-package files under `src/` when the PR
+  changes no test file. Other gaps appear as recommendations. Findings below
+  `MIN_CONFIDENCE` (default 0.5) are dropped, except security findings.
 - Deterministic pattern rules are language-aware but regex-based for non-Python code;
   they can report false positives (for example dynamic HTML that is already escaped).
 - LLM review quality depends on the local model. Small models give fewer, simpler

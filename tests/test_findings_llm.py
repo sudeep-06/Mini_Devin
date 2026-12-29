@@ -185,6 +185,38 @@ def test_dedupe_merges_same_line_sources_and_keeps_highest_severity():
     assert only.cwe == "CWE-798"
 
 
+def test_dedupe_merges_tool_duplicate_a_few_lines_apart():
+    static = _finding(
+        title="Possible SQL injection", line=78, source=Source.static_rule,
+        sources=["static_rule"], rule_id="sql-injection", cwe="CWE-89",
+        category=Category.security, severity=Severity.high,
+    )
+    bandit = _finding(
+        title="B608 hardcoded sql expressions: Possible SQL injection vector", line=75,
+        source=Source.bandit, sources=["bandit"], rule_id="bandit-B608", cwe="CWE-89",
+        category=Category.security, severity=Severity.medium,
+    )
+    kept, merged = dedupe_findings([static, bandit])
+    assert merged == 1
+    assert len(kept) == 1
+
+
+def test_dedupe_merges_adjacent_same_family_findings():
+    ast_finding = _finding(
+        title="Subprocess call with shell=True", line=90, source=Source.ast,
+        sources=["ast"], rule_id="command-injection", cwe="CWE-78",
+        category=Category.security, severity=Severity.high,
+    )
+    static = _finding(
+        title="Subprocess call with shell=True", line=91, source=Source.static_rule,
+        sources=["static_rule"], rule_id="subprocess-shell-true", cwe="CWE-78",
+        category=Category.security, severity=Severity.high,
+    )
+    kept, merged = dedupe_findings([ast_finding, static])
+    assert merged == 1
+    assert len(kept) == 1
+
+
 def test_dedupe_does_not_merge_distinct_findings():
     findings = [
         _finding(

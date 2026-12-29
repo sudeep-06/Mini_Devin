@@ -300,7 +300,20 @@ class ReviewPipeline:
                 f"Dropped {validation.dropped} finding(s) that did not match the PR diff{extra}."
             )
         deduped, merged_count = dedupe_findings(validation.findings, self.similarity)
-        findings = finalize_findings(deduped)
+        threshold = settings.min_confidence
+        # Security findings are never hidden by the threshold: a low-confidence
+        # security warning still needs human review.
+        confident = [
+            f for f in deduped
+            if f.confidence >= threshold or f.category.value == "security"
+        ]
+        low_confidence = len(deduped) - len(confident)
+        if low_confidence:
+            warnings.append(
+                f"Removed {low_confidence} finding(s) below the confidence threshold "
+                f"({threshold:.2f})."
+            )
+        findings = finalize_findings(confident)
         # Record the similarity backend actually used during deduplication.
         tools["embeddings"] = self.similarity.status
 

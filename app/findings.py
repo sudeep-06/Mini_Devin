@@ -135,20 +135,34 @@ def _can_merge(a: Finding, b: Finding, similarity: Similarity | None = None) -> 
     if CATEGORY_FAMILY.get(a.category.value) != CATEGORY_FAMILY.get(b.category.value):
         return False
     dist = abs(a.line - b.line)
-    if dist > 1:
-        return False
     fa, fb = _family(a), _family(b)
     title_sim = jaccard(tokenize(a.title), tokenize(b.title))
     has_llm = Source.llm in (a.source, b.source) or "llm" in (a.sources + b.sources)
+    tool_involved = any(
+        s in (a.source, b.source) or s in (a.sources + b.sources)
+        for s in (Source.bandit, Source.ruff, Source.gitleaks)
+    )
     if dist == 0:
         if fa and fb and fa == fb:
             return True
         if title_sim >= 0.45:
             return True
-    else:
-        # Adjacent lines only merge for an imprecise LLM line reference with a clear match.
-        if has_llm and ((fa and fb and fa == fb) or title_sim >= 0.6):
+    elif dist == 1:
+        # Adjacent lines merge when they share an issue family, or when an LLM
+        # line reference is clearly close to another finding.
+        if fa and fb and fa == fb:
             return True
+        if has_llm and title_sim >= 0.6:
+            return True
+    elif dist <= 3:
+        # An external tool often points a few lines from the built-in rule for
+        # the same defect (for example Bandit B608 next to our SQL rule).
+        if tool_involved and fa and fb and fa == fb:
+            return True
+    else:
+        return False
+    if dist > 1:
+        return False
     if similarity is not None and has_llm and title_sim >= 0.25:
             try:
                 text_a = f"{a.title}. {a.explanation}"[:600]

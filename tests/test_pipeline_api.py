@@ -53,7 +53,8 @@ def test_pipeline_end_to_end_with_fake_llm(pipeline, sample_repo):
     assert "xss-innerhtml" in rules
     assert "sql-injection-js" in rules
     assert "unpinned-dependency" in rules
-    assert "missing-test" in rules
+    # The sample PR changes a test file, so missing-test findings are suppressed.
+    assert "missing-test" not in rules
 
     _assert_report_invariants(report, sample_repo)
 
@@ -104,6 +105,18 @@ def test_pipeline_end_to_end_with_fake_llm(pipeline, sample_repo):
     # Tools / warnings metadata
     assert report.tools["embeddings"] == "trigram-jaccard (embeddings disabled)"
     assert pipeline.storage.get_report(report.id) is not None
+
+
+def test_pipeline_drops_findings_below_confidence_threshold(settings, fake_github, sample_repo):
+    strict = settings.model_copy(update={"min_confidence": 0.6})
+    llm = FakeLLMProvider(default=llm_payload(sample_repo))
+    pipe = ReviewPipeline(settings=strict, github=fake_github, llm_provider=llm, storage=None)
+    report = pipe.run(sample_repo.pr_url)
+    assert report.findings
+    non_security = [f for f in report.findings if f.category.value != "security"]
+    assert non_security
+    assert all(f.confidence >= 0.6 for f in non_security)
+    assert any("confidence threshold" in w for w in report.warnings)
 
 
 def test_pipeline_without_llm_provider(settings, fake_github, sample_repo):

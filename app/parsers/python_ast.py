@@ -324,7 +324,9 @@ def analyze_python(
             continue
         if not unit.intersects(added_lines):
             continue
-        if unit.complexity > 10:
+        # Only flag complexity in functions added by this PR. A modified line in
+        # an old, complex function is not a defect the author introduced.
+        if unit.complexity > 15 and unit.start_line in added_lines:
             line = unit.preferred_line(added_lines)
             add(
                 f"High cyclomatic complexity ({unit.complexity}) in `{unit.name}`",

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from app.analyzers.heuristics import (
     scan_dependencies,
     scan_duplicate_code,
@@ -157,7 +159,7 @@ def test_duplicate_code_heuristic_for_js():
     assert findings[0].line == line_of(APP_JS, "export function unusedHelper(")
 
 
-def test_missing_test_heuristic(sample_repo):
+def test_missing_test_heuristic_skips_prs_that_change_tests(sample_repo):
     diffs = [build_file_diff(entry) for entry in sample_repo.files]
     units = {
         "app/users.py": parse_python_units(NEW_USERS)[0],
@@ -165,18 +167,63 @@ def test_missing_test_heuristic(sample_repo):
     }
     context = sample_repo.contents
     findings, notes = scan_missing_tests(diffs, units, context)
-    by_file = {f.file_path: f for f in findings}
-    assert "app/users.py" in by_file
-    user_finding = by_file["app/users.py"]
-    assert user_finding.category.value == "missing_test"
-    assert user_finding.line == line_of(NEW_USERS, "def load_config")
+    # The PR changes tests/test_users.py, so it gets notes but no findings.
+    assert findings == []
     note = next(n for n in notes if n.file_path == "app/users.py")
     # get_user appears in the changed test file, so it is not reported as missing.
     assert "get_user" not in note.symbols
     assert "load_config" in note.symbols
     assert "add_item" in note.symbols
-    assert "web/app.js" in by_file
-    assert "tests/test_users.py" not in by_file
+    assert all(n.file_path != "tests/test_users.py" for n in notes)
+
+
+def test_missing_test_heuristic_reports_code_without_test_changes():
+    code = "def load_profile(user_id):\n    return str(user_id)\n"
+    path = "src/app/profile.py"
+    fd = _add_fd(path, code.splitlines())
+    units = {path: parse_python_units(code)[0]}
+    findings, _ = scan_missing_tests([fd], units, {path: code})
+    assert len(findings) == 1
+    finding = findings[0]
+    assert finding.rule_id == "missing-test"
+    assert finding.line == 1
+    assert finding.confidence >= 0.5
+
+
+def test_missing_test_heuristic_skips_demo_and_vulnerable_paths():
+    code = "def demo_helper(value):\n    return str(value)\n"
+    for path in (
+        "src/examples/demo.py",
+        "vulnerability-examples/unsafe.py",
+        "app_vulnerable.py",
+        "security-demo/vulnerable/ssrf.py",
+    ):
+        fd = _add_fd(path, code.splitlines())
+        units = {path: parse_python_units(code)[0]}
+        findings, _ = scan_missing_tests([fd], units, {path: code})
+        assert findings == [], path
+
+
+def test_missing_test_heuristic_skips_files_outside_src_packages():
+    code = "def fetch(value):\n    return str(value)\n"
+    for path in ("main.py", "app/main.py", "agent/probes.py"):
+        fd = _add_fd(path, code.splitlines())
+        units = {path: parse_python_units(code)[0]}
+        findings, _ = scan_missing_tests([fd], units, {path: code})
+        assert findings == [], path
+
+
+def test_complexity_rule_only_flags_new_functions():
+    branches = "\n".join(
+        f"    if x == {i}:\n        y += {i}" for i in range(1, 17)
+    )
+    code = "def busy(x):\n    y = 0\n" + branches + "\n    return y\n"
+    lines = code.splitlines()
+    added = {i: line for i, line in enumerate(lines, 1)}
+    assert "high-complexity" in _rule_ids(analyze_python(code, "app/mod.py", added))
+    # A change to one line of an existing complex function is not flagged.
+    changed = {2: lines[1]}
+    assert "high-complexity" not in _rule_ids(analyze_python(code, "app/mod.py", changed))
 
 
 def test_dependency_heuristic_flags_unpinned_only(sample_repo):
@@ -214,6 +261,16 @@ def test_python_ast_ignores_assert_rule_in_test_files():
     added = {1: "def test_ok():", 2: "    assert True"}
     assert analyze_python(code, "tests/test_x.py", added) == []
     assert _rule_ids(analyze_python(code, "app/x.py", added)) == {"assert-statement"}
+
+
+def test_bandit_skips_noisy_rules(settings):
+    code = "import pickle\nimport subprocess\n\ndef run(code):\n    return subprocess.run([code])\n"
+    fd = _add_fd("app/run.py", code.splitlines())
+    findings, statuses, _ = run_external_tools([fd], {"app/run.py": code}, settings)
+    if statuses.get("bandit") != "ok":
+        pytest.skip("bandit is not installed")
+    ids = {f.rule_id for f in findings}
+    assert not ids & {"bandit-B403", "bandit-B404"}
 
 
 def test_external_tools_ignore_context_lines_and_test_asserts(settings):

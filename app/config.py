@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     tool_timeout_seconds: float = Field(default=45.0, gt=0)
     enable_embeddings: bool = False
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    min_confidence: float = Field(default=0.5, ge=0.0, le=1.0)
 
     # Storage / API
     database_path: str = "data/mini_devin.db"

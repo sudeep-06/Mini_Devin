@@ -20,6 +20,30 @@ _OTHER_CODE_LANGUAGES = {
     "go", "java", "ruby", "rust", "c", "cpp", "csharp", "php", "kotlin", "swift",
 }
 
+# Paths that hold examples, demos, fixtures or deliberately vulnerable sample code.
+# These files are not expected to ship with unit tests.
+_NON_PRODUCTION_SEGMENTS = {
+    "example", "examples", "sample", "samples", "demo", "demos", "demo_project",
+    "vulnerability-examples", "testdata", "test-data", "fixtures", "testenv",
+    "pr-test", "docs", "doc", "vulnerable", "vulnerable-app",
+}
+
+
+def _is_non_production_path(path: str) -> bool:
+    parts = [p.lower() for p in path.replace("\\", "/").split("/") if p]
+    if not parts:
+        return False
+    if any(part in _NON_PRODUCTION_SEGMENTS for part in parts[:-1]):
+        return True
+    base = parts[-1]
+    return base in _NON_PRODUCTION_SEGMENTS or "vulnerable" in base or "vuln" in base
+
+
+def _is_source_package_path(path: str) -> bool:
+    """Return True when the file is in a package with a ``src/`` layout."""
+    parts = [p.lower() for p in path.replace("\\", "/").split("/") if p]
+    return "src" in parts[:-1]
+
 
 def _added_map(diff: FileDiff) -> dict[int, str]:
     out: dict[int, str] = {}
@@ -65,6 +89,7 @@ def scan_missing_tests(
                 diff.language in _OTHER_CODE_LANGUAGES
                 and len(added) >= 5
                 and not test_files_changed
+                and not _is_non_production_path(diff.path)
             ):
                 line = min(added)
                 notes.append(
@@ -104,6 +129,14 @@ def scan_missing_tests(
                 untested.append(unit)
         if not untested:
             continue
+        # A missing-test finding is only reliable when the PR changes no test file
+        # at all and the changed file is production code. When tests change, the
+        # author covered the work; literal name matching misses indirect tests.
+        emit_finding = (
+            not test_files_changed
+            and not _is_non_production_path(diff.path)
+            and _is_source_package_path(diff.path)
+        )
         # De-duplicate method names inside the same class.
         names: list[str] = []
         for unit in untested:
@@ -127,6 +160,8 @@ def scan_missing_tests(
                 test_files_changed=test_files_changed,
             )
         )
+        if not emit_finding:
+            continue
         findings.append(
             Finding(
                 title=truncate(f"Missing tests for {listed}{more}", 200),
@@ -138,11 +173,11 @@ def scan_missing_tests(
                 source=Source.heuristic,
                 sources=[Source.heuristic.value],
                 rule_id="missing-test",
-                confidence=0.45,
+                confidence=0.55,
                 explanation=(
                     f"The PR changes {listed}{more} in {diff.path}, but no changed or existing "
-                    "test file references these names. Untested behavior can regress silently."
-                    + ("" if test_files_changed else " This PR does not change any test file.")
+                    "test file references these names. Untested behavior can regress silently. "
+                    "This PR does not change any test file."
                 ),
                 suggestion=(
                     f"Add unit tests for {listed}{more}. Cover the happy path, edge cases, "

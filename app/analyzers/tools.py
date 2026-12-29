@@ -224,8 +224,11 @@ _BANDIT_CWE: dict[str, str] = {
     "B604": "CWE-78", "B605": "CWE-78", "B606": "", "B607": "", "B608": "CWE-89",
     "B609": "CWE-78", "B610": "CWE-89", "B611": "CWE-89", "B701": "CWE-79",
     "B702": "CWE-79", "B703": "CWE-79", "B614": "CWE-502", "B615": "",
-    "B413": "CWE-327", "B505": "CWE-327", "B704": "CWE-79",
+    "B413": "CWE-327", "B505": "CWE-327", "B704": "CWE-79", "B506": "CWE-502",
 }
+# Bandit rules that are too noisy for a low-false-positive review.
+_BANDIT_SKIP = {"B403", "B404", "B104", "B110"}
+_BANDIT_TEST_SKIP = {"B105", "B106", "B107"}
 _BANDIT_SEVERITY = {
     "HIGH": Severity.high, "MEDIUM": Severity.medium, "LOW": Severity.low,
     "UNDEFINED": Severity.low,
@@ -272,8 +275,14 @@ def run_bandit(new_files: dict[str, str], sandbox_root: str, settings: Settings)
         if line_no < 1:
             continue
         test_id = str(item.get("test_id") or "B000")
+        if test_id in _BANDIT_SKIP:
+            # Import blacklist warnings and bind-all hints are too noisy to report.
+            continue
         if test_id == "B101" and is_test_path(rel):
             # assert statements are normal in test files.
+            continue
+        if test_id in _BANDIT_TEST_SKIP and is_test_path(rel):
+            # Dummy passwords in test files are normal.
             continue
         test_name = str(item.get("test_name") or "bandit").replace("_", " ")
         issue_text = str(item.get("issue_text") or "").strip().rstrip(".")
