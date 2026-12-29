@@ -135,10 +135,87 @@ def test_python_ast_reports_syntax_error_on_added_line():
     assert findings[0].severity.value == "high"
 
 
+def test_python_ast_flags_close_cleanup_inside_is_closing_guard():
+    code = (
+        "class Stream:\n"
+        "    async def aclose(self):\n"
+        "        self._transport.close()\n"
+        "        if not self._transport.is_closing():\n"
+        "            self._transport.close()\n"
+        "            try:\n"
+        "                await sleep(0)\n"
+        "            finally:\n"
+        "                self._transport.abort()\n"
+        "                await cancel_shielded_checkpoint()\n"
+    )
+    added = {i: line for i, line in enumerate(code.splitlines(), 1)}
+    findings = analyze_python(code, "src/pkg/_asyncio.py", added)
+    match = [f for f in findings if f.rule_id == "close-guard-skips-cleanup"]
+    assert len(match) == 1
+    assert match[0].line == 6
+    assert match[0].category.value == "bug"
+
+
+def test_python_ast_allows_close_cleanup_outside_guard():
+    code = (
+        "class Stream:\n"
+        "    async def aclose(self):\n"
+        "        self._transport.close()\n"
+        "        try:\n"
+        "            await sleep(0)\n"
+        "        finally:\n"
+        "            self._transport.abort()\n"
+    )
+    added = {i: line for i, line in enumerate(code.splitlines(), 1)}
+    findings = analyze_python(code, "src/pkg/_asyncio.py", added)
+    assert "close-guard-skips-cleanup" not in _rule_ids(findings)
+
+
+def test_python_ast_flags_mutating_shared_attribute_alias():
+    code = (
+        "def routes(rules):\n"
+        "    for rule in rules:\n"
+        '        methods = rule.methods or set()\n'
+        '        if getattr(rule, "provide_automatic_options", False):\n'
+        '            methods.add("OPTIONS")\n'
+    )
+    added = {i: line for i, line in enumerate(code.splitlines(), 1)}
+    findings = analyze_python(code, "src/pkg/cli.py", added)
+    match = [f for f in findings if f.rule_id == "shared-container-mutation"]
+    assert len(match) == 1
+    assert match[0].line == 5
+    assert match[0].category.value == "bug"
+    # A fresh local set is not an attribute alias and must not be flagged.
+    local = "def add_all(values):\n    seen = set()\n    seen.update(values)\n"
+    local_added = {i: line for i, line in enumerate(local.splitlines(), 1)}
+    assert "shared-container-mutation" not in _rule_ids(
+        analyze_python(local, "src/pkg/util.py", local_added)
+    )
+
+
 def test_python_ast_sql_with_variable_run():
     code = "def q(cursor, name):\n    sql = f\"SELECT * FROM t WHERE n = '{name}'\"\n    cursor.execute(sql)\n"
     findings = analyze_python(code, "app/q.py", {1: "def q", 2: "sql", 3: "cursor.execute(sql)"})
     assert "sql-injection" in _rule_ids(findings)
+
+
+def test_python_ast_skips_same_name_duplicate_methods():
+    code = (
+        "class A:\n"
+        "    async def aclose(self):\n"
+        "        self._closed = True\n"
+        "        self._transport.close()\n"
+        "        return None\n"
+        "\n"
+        "class B:\n"
+        "    async def aclose(self):\n"
+        "        self._closed = True\n"
+        "        self._transport.close()\n"
+        "        return None\n"
+    )
+    added = {i: line for i, line in enumerate(code.splitlines(), 1)}
+    findings = analyze_python(code, "src/pkg/backend.py", added)
+    assert "duplicate-code" not in _rule_ids(findings)
 
 
 def test_tree_sitter_parses_js_units():
@@ -271,6 +348,17 @@ def test_bandit_skips_noisy_rules(settings):
         pytest.skip("bandit is not installed")
     ids = {f.rule_id for f in findings}
     assert not ids & {"bandit-B403", "bandit-B404"}
+
+
+def test_bandit_skips_sql_extra_rule_in_tests(settings):
+    code = 'def test_q(qs, user_input):\n    assert qs.extra(where=["id = " + user_input])\n'
+    fd = _add_fd("tests/test_query.py", code.splitlines())
+    findings, statuses, _ = run_external_tools(
+        [fd], {"tests/test_query.py": code}, settings
+    )
+    if statuses.get("bandit") != "ok":
+        pytest.skip("bandit is not installed")
+    assert "bandit-B610" not in {f.rule_id for f in findings}
 
 
 def test_external_tools_ignore_context_lines_and_test_asserts(settings):

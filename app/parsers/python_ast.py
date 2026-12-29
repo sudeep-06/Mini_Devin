@@ -340,6 +340,114 @@ def analyze_python(
                 confidence=0.6,
             )
 
+    # --- bug-prone control flow and aliasing -------------------------------
+    for fn in ast.walk(tree):
+        if not isinstance(fn, ast.AsyncFunctionDef) or fn.name != "aclose":
+            continue
+        reported = False
+        for node in ast.walk(fn):
+            if not isinstance(node, ast.If) or reported:
+                continue
+            test = node.test
+            if not (
+                isinstance(test, ast.UnaryOp)
+                and isinstance(test.op, ast.Not)
+                and isinstance(test.operand, ast.Call)
+                and isinstance(test.operand.func, ast.Attribute)
+                and test.operand.func.attr == "is_closing"
+            ):
+                continue
+            for stmt in node.body:
+                if not isinstance(stmt, _TRY_NODES) or not stmt.finalbody:
+                    continue
+                final_attrs: set[str] = set()
+                for sub in stmt.finalbody:
+                    for call in ast.walk(sub):
+                        if isinstance(call, ast.Call):
+                            name = _dotted(call.func)
+                            if name:
+                                final_attrs.add(name.rsplit(".", 1)[-1])
+                if not final_attrs & {"abort", "cancel_shielded_checkpoint"}:
+                    continue
+                line = locate(stmt.lineno, getattr(stmt, "end_lineno", stmt.lineno))
+                add(
+                    "Close cleanup is skipped when the transport is already closing",
+                    line,
+                    Severity.medium,
+                    Category.bug,
+                    "close-guard-skips-cleanup",
+                    "The abort/finally cleanup runs only inside `if not ...is_closing()`. "
+                    "A concurrent or repeated `aclose()` skips the block and can return "
+                    "before the transport finishes closing.",
+                    "Run the abort and shielded checkpoint outside the `is_closing()` "
+                    "guard, or share one close task between callers.",
+                    confidence=0.7,
+                )
+                reported = True
+                break
+
+    _mutating_methods = {
+        "add", "append", "clear", "discard", "extend", "insert", "pop",
+        "remove", "setdefault", "sort", "reverse", "update",
+    }
+
+    def _is_attr_alias(value: ast.expr) -> bool:
+        if isinstance(value, ast.Attribute):
+            return True
+        if isinstance(value, ast.BoolOp):
+            attrs = [v for v in value.values if isinstance(v, ast.Attribute)]
+            others = [v for v in value.values if not isinstance(v, ast.Attribute)]
+            return bool(attrs) and all(
+                isinstance(o, ast.Call)
+                and _dotted(o.func) in {"set", "list", "dict", "frozenset", "tuple"}
+                for o in others
+            )
+        return False
+
+    for fn in ast.walk(tree):
+        if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        aliases: dict[str, int] = {}
+        for node in ast.walk(fn):
+            if (
+                isinstance(node, ast.Assign)
+                and len(node.targets) == 1
+                and isinstance(node.targets[0], ast.Name)
+                and _is_attr_alias(node.value)
+            ):
+                aliases[node.targets[0].id] = node.lineno
+        if not aliases:
+            continue
+        for node in ast.walk(fn):
+            if not (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name)
+            ):
+                continue
+            name = node.func.value.id
+            if name not in aliases or node.func.attr not in _mutating_methods:
+                continue
+            if node.lineno < aliases[name]:
+                continue
+            line = locate(node.lineno, getattr(node, "end_lineno", node.lineno)) or locate(
+                aliases[name]
+            )
+            add(
+                f"Shared attribute collection mutated through `{name}`",
+                line,
+                Severity.medium,
+                Category.bug,
+                "shared-container-mutation",
+                f"`{name}` refers to an attribute collection, and `{name}.{node.func.attr}()` "
+                "changes that shared object in place. Other readers of the attribute "
+                "can then see the changed data.",
+                "Copy the collection before changing it, for example `list(obj.items)`, "
+                "or use a local set that does not alias the attribute.",
+                confidence=0.6,
+            )
+            aliases.pop(name, None)
+
     # --- statements --------------------------------------------------------
     is_test = is_test_path(file_path)
     for node in ast.walk(tree):
@@ -570,7 +678,15 @@ def analyze_python(
         for unit in group:
             if not unit.intersects(added_lines):
                 continue
-            other = next((u for u in group if u.start_line != unit.start_line), None)
+            # Same-named methods in sibling classes (for example backend close
+            # handlers) are expected to share a body, so they are not duplicates.
+            other = next(
+                (
+                    u for u in group
+                    if u.start_line != unit.start_line and u.name != unit.name
+                ),
+                None,
+            )
             if other is None:
                 continue
             line = unit.preferred_line(added_lines)

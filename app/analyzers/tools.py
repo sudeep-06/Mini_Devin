@@ -228,7 +228,7 @@ _BANDIT_CWE: dict[str, str] = {
 }
 # Bandit rules that are too noisy for a low-false-positive review.
 _BANDIT_SKIP = {"B403", "B404", "B104", "B110"}
-_BANDIT_TEST_SKIP = {"B105", "B106", "B107"}
+_BANDIT_TEST_SKIP = {"B105", "B106", "B107", "B610"}
 _BANDIT_SEVERITY = {
     "HIGH": Severity.high, "MEDIUM": Severity.medium, "LOW": Severity.low,
     "UNDEFINED": Severity.low,

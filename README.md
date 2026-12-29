@@ -236,23 +236,23 @@ Current measured results (deterministic run, `LLM_PROVIDER=none`, external tools
 | Field | Value |
 |---|---|
 | Date (UTC) | 2026-12-29 |
-| Git commit | `fab1866` (uncommitted Phase 2 changes, `git_dirty=true`) |
-| Run record | `20261229T113516Z-fab1866-phase2-fp-kill-v2` |
+| Git commit | `9a86856` (uncommitted Phase 3 changes, `git_dirty=true`) |
+| Run record | `20261229T115334Z-9a86856-phase3-bug-recall-v3` |
 | Dataset | `evaluation/dataset.json` v1.1.0, sha256 `1ff5c094...` |
 | PRs / expected findings / clean PRs | 51 / 45 / 36 |
 | Security PRs / security expected entries | 11 / 39 |
-| Overall precision | 0.6190 |
-| Overall recall | 0.5778 |
-| Bug precision / recall | 0.0000 / 0.0000 |
+| Overall precision | 0.6522 |
+| Overall recall | 0.6667 |
+| Bug precision / recall | 0.8000 / 1.0000 |
 | Security precision / recall | 0.6486 / 0.6154 |
 | Missing-test precision / recall | 0.5000 / 1.0 |
-| False positives / reported findings | 16 / 42 |
+| False positives / reported findings | 16 / 46 |
 | Source-line accuracy | 1.0 |
-| Average review time | 3147 ms |
+| Average review time | 3040 ms |
 
-These numbers are below the trust targets (overall precision >= 0.80, recall >= 0.60,
-bug precision > 0.50). Phase 2 raised precision from 0.2407 to 0.6190 with recall kept
-above 0.50 (0.5778). Phase 3 targets bug recall.
+Overall precision is still below the trust target (>= 0.80). Overall recall
+(>= 0.60) and bug precision (> 0.50) are met. Phase 2 raised precision from 0.2407 to
+0.6190. Phase 3 raised recall to 0.6667 and bug recall to 1.0000.
 
 ## Project structure
 

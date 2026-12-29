@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     max_changed_files: int = Field(default=40, ge=1)
     max_diff_chars: int = Field(default=250_000, ge=1)
     max_patch_chars_per_file: int = Field(default=30_000, ge=1)
-    max_context_file_bytes: int = Field(default=60_000, ge=1)
+    max_context_file_bytes: int = Field(default=200_000, ge=1)
     max_fetch_files: int = Field(default=25, ge=0)
 
     # LLM
