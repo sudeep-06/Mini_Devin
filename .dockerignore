@@ -1,0 +1,16 @@
+.git
+.venv
+.env
+data
+*.db
+*.db-wal
+*.db-shm
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+.evaluation
+evaluation/results
+tests
+.streamlit
+.DS_Store

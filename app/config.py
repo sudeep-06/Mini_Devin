@@ -18,6 +18,11 @@ class Settings(BaseSettings):
 
     # GitHub
     github_token: SecretStr | None = None
+    # Optional GitHub App (works for private repositories and has no paid service).
+    github_app_id: str | None = None
+    github_app_installation_id: int | None = None
+    github_app_private_key: SecretStr | None = None
+    github_app_private_key_path: str | None = None
     github_api_url: str = "https://api.github.com"
     github_timeout_seconds: float = Field(default=15.0, gt=0)
     max_changed_files: int = Field(default=100, ge=1)
@@ -57,6 +62,17 @@ class Settings(BaseSettings):
 
     def llm_provider_normalized(self) -> str:
         return (self.llm_provider or "auto").strip().lower()
+
+    def github_app_configured(self) -> bool:
+        has_key = bool(self.github_app_private_key or self.github_app_private_key_path)
+        return bool(self.github_app_id and self.github_app_installation_id and has_key)
+
+    def github_auth_mode(self) -> str:
+        if self.github_app_configured():
+            return "github_app"
+        if self.github_token:
+            return "token"
+        return "none"
 
 
 @lru_cache(maxsize=1)

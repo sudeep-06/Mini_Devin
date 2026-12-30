@@ -40,6 +40,26 @@ def _assert_report_invariants(report, sample_repo):
         assert finding.line != 9999
 
 
+def test_pipeline_tags_code_owners_and_reviewers(pipeline, fake_github, sample_repo):
+    fake_github.contents[".github/CODEOWNERS"] = (
+        "* @acme/core\n"
+        "/app/users.py @alice @acme/security\n"
+        "/web/*.js @acme/web\n"
+    )
+    report = pipeline.run(sample_repo.pr_url)
+    assert report.tools["codeowners"] == "loaded (.github/CODEOWNERS)"
+    assert set(report.suggested_reviewers) == {
+        "@acme/core", "@alice", "@acme/security", "@acme/web"
+    }
+    user_finding = next(f for f in report.findings if f.file_path == "app/users.py")
+    assert user_finding.code_owners == ["@alice", "@acme/security"]
+    js_finding = next(f for f in report.findings if f.file_path == "web/app.js")
+    assert js_finding.code_owners == ["@acme/web"]
+    markdown = generate_markdown(report)
+    assert "**Code owners:** @alice, @acme/security" in markdown
+    assert "## Code Owner Reviewers" in markdown
+
+
 def test_pipeline_end_to_end_with_fake_llm(pipeline, sample_repo):
     report = pipeline.run(sample_repo.pr_url)
 

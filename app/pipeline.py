@@ -14,6 +14,7 @@ from app.analyzers.heuristics import (
 from app.analyzers.llm import LLMProvider, resolve_provider, review_with_llm
 from app.analyzers.static_rules import scan_static_rules
 from app.analyzers.tools import run_external_tools
+from app.codeowners import CODEOWNERS_LOCATIONS, owners_for_path, parse_codeowners
 from app.config import Settings, get_settings
 from app.diff_parser import DiffIndex, build_file_diff
 from app.embeddings import Similarity
@@ -138,11 +139,31 @@ class ReviewPipeline:
         # Steps 2-4: retrieve PR metadata, diff and changed files.
         own_client = self._github is None
         github = self._github or GitHubClient(settings)
+        codeowner_rules = []
+        codeowners_path = ""
         try:
             raw_pr = github.get_pull(parsed.owner, parsed.repo, parsed.number)
             pr = _build_pr_info(
                 raw_pr, parsed.owner, parsed.repo, parsed.number, parsed.url
             )
+            # Optional CODEOWNERS routing from the PR head (or base) commit.
+            codeowners_ref = pr.head_sha or pr.base_sha
+            if codeowners_ref:
+                for candidate in CODEOWNERS_LOCATIONS:
+                    try:
+                        text = github.get_file_text(
+                            parsed.owner, parsed.repo, candidate, codeowners_ref
+                        )
+                    except GitHubError as exc:
+                        if exc.status_code != 404:
+                            warnings.append(
+                                f"Could not fetch {candidate}: {exc.message}"
+                            )
+                        continue
+                    if text and text.strip():
+                        codeowner_rules = parse_codeowners(text)
+                        codeowners_path = candidate
+                        break
             entries, files_truncated = github.list_pull_files(
                 parsed.owner, parsed.repo, parsed.number, settings.max_changed_files
             )
@@ -314,6 +335,23 @@ class ReviewPipeline:
                 f"({threshold:.2f})."
             )
         findings = finalize_findings(confident)
+        # Step 12: tag findings and reviewers with CODEOWNERS owners.
+        suggested_reviewers: list[str] = []
+        if codeowner_rules:
+            for finding in findings:
+                owners = owners_for_path(codeowner_rules, finding.file_path)
+                if owners:
+                    finding.code_owners = owners
+            for diff in diffs:
+                if diff.status == "removed":
+                    continue
+                for owner in owners_for_path(codeowner_rules, diff.path):
+                    if owner not in suggested_reviewers:
+                        suggested_reviewers.append(owner)
+            suggested_reviewers = suggested_reviewers[:20]
+            tools["codeowners"] = f"loaded ({codeowners_path})"
+        else:
+            tools["codeowners"] = "not found"
         # Record the similarity backend actually used during deduplication.
         tools["embeddings"] = self.similarity.status
 
@@ -348,6 +386,7 @@ class ReviewPipeline:
             findings=findings,
             missing_test_recommendations=missing_test_notes,
             improvements=improvements,
+            suggested_reviewers=suggested_reviewers,
             files=_redact_diffs_for_report(diffs),
             skipped_files=skipped,
             tools=tools,

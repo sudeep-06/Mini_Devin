@@ -19,6 +19,7 @@ dependencies = [
     "python-dotenv>=1.0",
     "tree-sitter>=0.23",
     "tree-sitter-language-pack>=0.9",
+    "cryptography>=42",
 ]
 
 [project.optional-dependencies]

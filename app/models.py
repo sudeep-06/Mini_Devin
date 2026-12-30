@@ -79,6 +79,7 @@ class Finding(BaseModel):
     suggestion: str = ""
     evidence: str = ""
     contains_secret: bool = False
+    code_owners: list[str] = Field(default_factory=list)
 
 
 class HunkLine(BaseModel):
@@ -172,6 +173,7 @@ class ReviewReport(BaseModel):
     findings: list[Finding] = Field(default_factory=list)
     missing_test_recommendations: list[MissingTestNote] = Field(default_factory=list)
     improvements: list[str] = Field(default_factory=list)
+    suggested_reviewers: list[str] = Field(default_factory=list)
     files: list[FileDiff] = Field(default_factory=list)
     skipped_files: list[SkippedFile] = Field(default_factory=list)
     tools: dict[str, str] = Field(default_factory=dict)

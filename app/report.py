@@ -102,6 +102,8 @@ def _finding_markdown(finding: Finding) -> list[str]:
     out.append(f"### [{finding.severity.value.upper()}] {_inline(finding.title)}")
     out.append("")
     out.append(f"- **Location:** `{finding.file_path}:{finding.line}`")
+    if finding.code_owners:
+        out.append("- **Code owners:** " + ", ".join(finding.code_owners))
     meta = f"- **Category:** `{finding.category.value}`"
     if finding.cwe:
         meta += f" | **CWE:** `{finding.cwe}`"
@@ -194,6 +196,14 @@ def generate_markdown(report: ReviewReport) -> str:
             a(f"- `{note.file_path}:{note.line}` - {symbols}. {_inline(note.reason)}")
     else:
         a("_No missing-test gaps were detected by the heuristics._")
+    a("")
+
+    a(f"## Code Owner Reviewers ({len(report.suggested_reviewers)})")
+    a("")
+    if report.suggested_reviewers:
+        a("Suggested reviewers from CODEOWNERS: " + ", ".join(report.suggested_reviewers))
+    else:
+        a("_No CODEOWNERS routing was applied._")
     a("")
 
     a("## Suggested Improvements")

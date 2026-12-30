@@ -11,7 +11,12 @@ Sentence Transformers/FAISS (optional), SQLite, Pydantic and Pytest.
 ## Features
 
 - **GitHub integration**: accepts public repository and PR URLs, works without a token,
-  and supports an optional `GITHUB_TOKEN` for higher API limits. Read-only requests only.
+  and supports private repositories with `GITHUB_TOKEN` or a GitHub App. No reviews,
+  comments or labels are posted; the GitHub App flow makes one POST to create an
+  installation token.
+- **Code owners**: optional CODEOWNERS routing tags each finding and lists suggested
+  reviewers.
+- **Deployment**: local, Streamlit Community Cloud, or Docker Compose (API + dashboard).
 - **Diff analysis**: parses unified diffs into hunks, additions, deletions and context lines.
 - **Parsers**: Python AST for functions, classes, complexity and duplicated bodies;
   Tree-sitter for JavaScript, TypeScript, JSX and TSX units.
@@ -129,17 +134,21 @@ All settings are environment variables (or `.env`). See `.env.example`.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `GITHUB_TOKEN` | unset | Optional token for higher GitHub API limits |
+| `GITHUB_TOKEN` | unset | Optional token; raises API limits and allows private repos |
+| `GITHUB_APP_ID` | unset | GitHub App ID for private repos and higher limits |
+| `GITHUB_APP_INSTALLATION_ID` | unset | Installation of the GitHub App on the owner |
+| `GITHUB_APP_PRIVATE_KEY_PATH` | unset | Path to the App private key PEM file |
+| `GITHUB_APP_PRIVATE_KEY` | unset | App private key PEM text (instead of the path) |
 | `LLM_PROVIDER` | `auto` | `auto`, `ollama`, `openrouter` or `none` |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Local Ollama server |
 | `OLLAMA_MODEL` | `qwen2.5-coder:1.5b` | Small local model (8 GB RAM friendly) |
 | `OPENROUTER_API_KEY` | unset | Optional key for free OpenRouter models |
 | `OPENROUTER_MODEL` | `openrouter/free` | Free OpenRouter router, or any free model ID |
-| `MAX_CHANGED_FILES` | `40` | Maximum files retrieved from a PR |
-| `MAX_DIFF_CHARS` | `250000` | Total diff budget per review |
+| `MAX_CHANGED_FILES` | `100` | Maximum files retrieved from a PR |
+| `MAX_DIFF_CHARS` | `500000` | Total diff budget per review |
 | `MAX_PATCH_CHARS_PER_FILE` | `30000` | Per-file patch limit |
-| `MAX_FETCH_FILES` | `25` | Maximum source files fetched for context |
-| `MAX_CONTEXT_FILE_BYTES` | `60000` | Maximum size of a context file |
+| `MAX_FETCH_FILES` | `40` | Maximum source files fetched for context |
+| `MAX_CONTEXT_FILE_BYTES` | `200000` | Maximum size of a context file |
 | `LLM_MAX_FILES` | `10` | Maximum files sent to the LLM |
 | `LLM_MAX_CHARS_PER_FILE` | `7000` | Diff characters per LLM request |
 | `RUN_EXTERNAL_TOOLS` | `true` | Run Ruff, Bandit and Gitleaks when installed |
@@ -151,6 +160,31 @@ All settings are environment variables (or `.env`). See `.env.example`.
 
 `auto` tries Ollama first, then OpenRouter (if a key is set), then deterministic
 analyzers only.
+
+### Private repositories
+
+Public PRs need no credentials. For private repositories use one of these:
+
+- **Token**: set `GITHUB_TOKEN` (classic PAT with `repo`, or fine-grained token with
+  Pull requests: read and Contents: read).
+- **GitHub App**: set `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`, and the App private
+  key with `GITHUB_APP_PRIVATE_KEY_PATH` or `GITHUB_APP_PRIVATE_KEY`. The key must be a
+  PEM (PKCS#1 or PKCS#8). Give the App `Pull requests: read`, `Contents: read`, and
+  `Metadata: read` permissions, then install it on the repository owner. The App
+  creates a short-lived installation token with an RS256 JWT, caches it, and refreshes
+  it on expiry or a 401 response. No paid service is used.
+
+When a GitHub App is configured, it takes priority over `GITHUB_TOKEN`. Credentials
+are sent only to `GITHUB_API_URL`. The client creates no review, comment, label, or
+merge; it only reads PR data and fetches one temporary App installation token.
+
+### Code owner tagging
+
+When the repository has a CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNERS` or
+`docs/CODEOWNERS`), the pipeline reads it at the PR head commit and routes findings to
+the matched owners. The last matching rule wins. Each finding gets a `code_owners`
+list, the report lists suggested reviewers, and the Markdown report shows the owners
+under each finding. The analyzer does not request reviews or write to the repository.
 
 ## API
 
@@ -179,8 +213,9 @@ limit, `422` invalid request body.
 - File paths from GitHub and from findings are checked for traversal (`..`, absolute
   paths, backslashes, NUL bytes).
 - Diff size, file count, context size and LLM prompt size are bounded.
-- `GITHUB_TOKEN` and `OPENROUTER_API_KEY` are `SecretStr` values; they are never logged
-  or returned by the API. The GitHub token is sent only to the GitHub API host.
+- `GITHUB_TOKEN`, the GitHub App private key, and `OPENROUTER_API_KEY` are `SecretStr`
+  values; they are never logged or returned by the API. GitHub credentials are sent only
+  to the configured `GITHUB_API_URL` host.
 - PR titles, descriptions and diff lines are untrusted data. They are wrapped in
   `<untrusted_*>`, instruction-like text is detected and reported, and the system prompt
   tells the model to ignore instructions inside that data.
@@ -190,8 +225,9 @@ limit, `422` invalid request body.
 - Every finding is validated against the PR diff: file path must match a changed file,
   line must exist on the new side of a hunk, and evidence is taken from the real diff.
 - Findings that fail validation are dropped; the report records how many were dropped.
-- API request rate limiting, GitHub/tool/LLM timeouts and minimum API scope (read-only
-  public endpoints) are built in.
+- API request rate limiting, GitHub/tool/LLM timeouts and minimal API scope are built
+  in. Only PR reads, changed files, file contents, and the App installation-token
+  exchange are used.
 - Standard mappings: OWASP Top 10 and LLM Top 10 categories, CWE identifiers for known
   vulnerability classes. CVSS scores are not assigned because the diff rarely gives
   enough information for a trustworthy score.
@@ -202,7 +238,36 @@ SQLite (`DATABASE_PATH`) stores two tables: `reviews` (summary columns and the f
 report JSON) and `findings` (one row per finding for aggregation). No data leaves the
 machine except the GitHub API calls and, when configured, the LLM provider calls.
 
-## Deployment (Streamlit Community Cloud)
+## Deployment
+
+### Docker (API + dashboard)
+
+A `Dockerfile`, `.dockerignore` and `docker-compose.yml` are included. The image uses a
+non-root user, includes Ruff, Bandit and Gitleaks, and has a healthcheck.
+
+```bash
+cp .env.example .env   # optional: add GITHUB_TOKEN or GitHub App settings
+# Option A: start both services
+docker compose up --build
+# Option B: start only the API
+docker build -t mini-devin .
+docker run --rm -p 8000:8000 --env-file .env -v mini-devin-data:/app/data mini-devin
+```
+
+- API: `http://127.0.0.1:8000` (health at `/api/health`, docs at `/docs`).
+- Dashboard: `http://127.0.0.1:8501`; Compose points it at the API container with
+  `MINI_DEVIN_API_URL=http://api:8000`.
+- SQLite data stays in the `mini_devin_data` volume (`/app/data`).
+- The Docker image sets `LLM_PROVIDER=none` as its default. Compose and
+  `docker run --env-file .env` load `.env` when it exists, so a `LLM_PROVIDER` value in
+  `.env` (for example `auto` from `.env.example`) replaces the image default. To use
+  Ollama on the host, set `OLLAMA_BASE_URL=http://host.docker.internal:11434` and
+  `LLM_PROVIDER=ollama` in `.env`, or keep `LLM_PROVIDER=none` for deterministic runs.
+- To use a GitHub App key with Compose, mount the PEM file and set
+  `GITHUB_APP_PRIVATE_KEY_PATH` to the container path (for example
+  `/run/secrets/github_app.pem`).
+
+### Streamlit Community Cloud
 
 1. Push the repository to GitHub and create a Streamlit Community Cloud app with
    `streamlit_app.py` as the entry point.
