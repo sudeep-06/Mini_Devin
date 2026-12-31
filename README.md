@@ -1,33 +1,39 @@
 \<div align="center">\
 \
-\# Mini Devin — AI-Powered Code Review Agent\
+\# Mini Devin\
 \
-An automated GitHub Pull Request review agent for detecting bugs, security vulnerabilities, logic errors, code-quality issues, and missing tests.\
+\### AI-Powered GitHub Pull Request Review Agent\
+\
+\<div align="center">\
+\
+![Python]\(https\://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)\
+![FastAPI]\(https\://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)\
+![Streamlit]\(https\://img.shields.io/badge/App-Streamlit-FF4B4B?logo=streamlit&logoColor=white)\
+![Agno]\(https\://img.shields.io/badge/Agent-Agno-5B4BDB)\
+![OpenRouter]\(https\://img.shields.io/badge/LLM-OpenRouter-6467F2)\
+![DuckDB]\(https\://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white)\
+![Docker]\(https\://img.shields.io/badge/Deployment-Docker-2496ED?logo=docker&logoColor=white)\
 \
 \</div>\
 \
-\<p align="center">\
+\</div>\
 \
-![Python]\(https\://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)\
-![FastAPI]\(https\://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)\
-![Streamlit]\(https\://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)\
-![SQLite]\(https\://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)\
-![Ollama]\(https\://img.shields.io/badge/Ollama-Local%20LLM-black)\
-![OpenRouter]\(https\://img.shields.io/badge/OpenRouter-LLM%20Provider-6366F1)\
-![Docker]\(https\://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)\
-![Tests]\(https\://img.shields.io/badge/Tests-100%2B-success)\
-![Status]\(https\://img.shields.io/badge/Status-Prototype-orange)\
+\## Project overview\
 \
-\</p>\
+Mini Devin is an AI-powered GitHub Pull Request review agent that analyzes code changes to identify bugs, logic errors, security vulnerabilities, code-quality issues, and missing tests.\
 \
-\## Measured Results\
+It combines deterministic static analysis using Python AST, Tree-sitter, Ruff, Bandit, and Gitleaks with optional LLM-based analysis through Ollama or OpenRouter. Every finding includes a file path, line number, severity, category, explanation, code evidence, and suggested fix.\
 \
-Evaluation based on a hand-verified 51-PR dataset and a separate frozen held-out dataset.\
+The system validates model-generated findings against the actual PR diff, ensuring that reported file paths, line numbers, and evidence correspond to real code changes.\
+\
+\## Measured results\
+\
+Results from the hand-verified evaluation datasets.\
 \
 \| Metric | Result |\
 \|---|---:|\
-\| Tuning evaluation PRs | 51 |\
-\| Tuning precision (initial → final) | 0.22 → 0.65 |\
+\| Tuning dataset | 51 PRs |\
+\| Precision improvement | 0.22 → 0.65 |\
 \| Tuning recall | 0.6667 |\
 \| Held-out precision | 0.92 |\
 \| Held-out recall | 0.92 |\
@@ -36,49 +42,57 @@ Evaluation based on a hand-verified 51-PR dataset and a separate frozen held-out
 \| Average tuning review time | 3115 ms |\
 \| Average held-out review time | 3767 ms |\
 \
-\*\*Evaluation scope:\*\* The held-out dataset contains 22 PRs and 13 expected findings. Private repository integration has been implemented using a GitHub App, but real private PR access remains unverified; testing used mocks.\
+\*\*Evaluation notes:\*\*\
+\- Held-out evaluation uses a separate frozen dataset containing 22 PRs and 13 expected findings.\
+\- Tuning precision remains below the trust target of \`>= 0.80\`.\
+\- Private repository authentication through GitHub App is implemented, but real private PR access has not been tested end to end. Mock testing only.\
 \
 \## Features\
 \
-\### GitHub Integration\
+\### GitHub integration\
 \- Accepts public repository and Pull Request URLs.\
 \- Supports private repositories through GitHub Personal Access Tokens or GitHub Apps.\
-\- Uses short-lived GitHub App installation tokens.\
-\- Retrieves PR metadata, changed files, unified diffs, and source context.\
+\- GitHub App authentication uses RS256 JWTs and short-lived installation tokens.\
+\- Retrieves PR metadata, changed files, unified diff patches, and head-commit source context.\
 \- Does not post reviews, comments, labels, or merge requests.\
 \
-\### Code Analysis\
-\- 20+ deterministic pattern rules.\
+\### Code analysis\
+\- 20+ built-in deterministic pattern rules.\
 \- Python AST analysis for functions, classes, complexity, and duplicated bodies.\
 \- Tree-sitter parsing for JavaScript, TypeScript, JSX, and TSX.\
 \- Ruff, Bandit, and Gitleaks integration.\
 \- Dependency and missing-test heuristics.\
+\- Severity, category, and CWE classification.\
 \
-\### LLM Review\
+\### LLM review\
 \- Ollama for local inference.\
 \- Free OpenRouter models as an alternative.\
 \- Deterministic-only execution without an LLM.\
 \- Bounded and redacted diff chunks.\
-\- Validation of LLM findings against actual PR changes.\
+\- Static analysis hints supplied to the model.\
+\- Model-generated findings validated against the actual diff.\
 \
-\### Code Ownership\
+\### Missing-test analysis\
+\- Identifies changed functions and classes without corresponding test references.\
+\- Detects code changes without test-file changes.\
+\- Generates missing-test recommendations.\
+\- Uses name-based heuristics rather than executing tests or measuring coverage.\
+\
+\### Code owner routing\
 \- Reads \`CODEOWNERS\` from the PR head commit.\
 \- Supports \`.github/CODEOWNERS\`, \`CODEOWNERS\`, and \`docs/CODEOWNERS\`.\
 \- Applies last-matching-rule behaviour.\
-\- Tags findings with matched owners and suggests reviewers.\
+\- Associates findings with matched owners.\
+\- Includes suggested reviewers in reports.\
 \- Does not request reviews or modify repositories.\
 \
-\### Missing Test Analysis\
-\- Identifies changed functions and classes without corresponding test references.\
-\- Detects code changes without test-file changes.\
-\- Provides missing-test recommendations.\
-\
 \### Reporting\
-\- Markdown and JSON exports.\
-\- Severity and category classification.\
-\- File paths, line numbers, code evidence, and suggested fixes.\
-\- CWE identifiers when known.\
-\- Security summaries, missing-test recommendations, warnings, and suggested improvements.\
+\- Markdown and JSON report exports.\
+\- Severity-based findings.\
+\- Security analysis table.\
+\- Missing-test recommendations.\
+\- Suggested improvements and warnings.\
+\- File paths, line numbers, evidence, and suggested fixes.\
 \
 \### Dashboard\
 \- Dashboard\
@@ -89,45 +103,99 @@ Evaluation based on a hand-verified 51-PR dataset and a separate frozen held-out
 \- Missing Test Analysis\
 \- Review Reports\
 \
-\### Additional Capabilities\
-\- SQLite review history and finding aggregation.\
-\- Optional Sentence Transformers and FAISS-based duplicate grouping.\
-\- Character-trigram similarity fallback.\
-\- FastAPI backend and Streamlit frontend.\
-\- Docker Compose deployment.\
-\- Evaluation harness with run comparison and per-PR findings.\
+\## Architecture\
 \
-\## How It Works\
+\`\`\`text\
+GitHub Pull Request URL\
+&#x20;         |\
+&#x20;         v\
+GitHub REST API (github_client.py)\
+&#x20; validate repository and PR\
+&#x20; retrieve metadata and changed files\
+&#x20;         |\
+&#x20;         v\
+Unified Diff Parser (diff_parser.py)\
+&#x20; parse patches into FileDiff objects\
+&#x20; identify additions, deletions and context\
+&#x20;         |\
+&#x20;         v\
+Source Context Retrieval\
+&#x20; fetch head-commit source files\
+&#x20; enforce size and count limits\
+&#x20;         |\
+&#x20;         +-------------------------------+\
+&#x20;         \|                               |\
+&#x20;         v                               v\
+Python AST / Tree-sitter             Static Analysis\
+&#x20; functions and classes                built-in rules\
+&#x20; complexity and duplicates            Ruff / Bandit\
+&#x20; JS / TS code units                   Gitleaks\
+&#x20;         \|                            dependency checks\
+&#x20;         \|                            missing-test heuristics\
+&#x20;         \|                               |\
+&#x20;         +---------------+---------------+\
+&#x20;                         |\
+&#x20;                         v\
+&#x20;                  Optional LLM Review\
+&#x20;                    Ollama / OpenRouter\
+&#x20;                    bounded diff chunks\
+&#x20;                    redacted static hints\
+&#x20;                         |\
+&#x20;                         v\
+&#x20;                 Finding Validation\
+&#x20;                   actual changed files\
+&#x20;                   valid new-side lines\
+&#x20;                   real diff evidence\
+&#x20;                         |\
+&#x20;                         v\
+&#x20;                  Deduplication\
+&#x20;                   merge finding sources\
+&#x20;                         |\
+&#x20;                         v\
+&#x20;                  Report Generation\
+&#x20;                   Markdown / JSON\
+&#x20;                         |\
+&#x20;                         v\
+&#x20;                    SQLite Storage\
+&#x20;                         |\
+&#x20;                         v\
+&#x20;                  FastAPI / Streamlit\
+\`\`\`\
 \
-1\. Validate the GitHub Pull Request URL.\
-2\. Retrieve PR metadata and validate repository access.\
-3\. Fetch changed files and unified diff patches within configured limits.\
-4\. Convert patches into \`FileDiff\` objects.\
-5\. Fetch bounded source context from the PR head commit.\
-6\. Parse Python code using AST and JavaScript/TypeScript using Tree-sitter.\
-7\. Run deterministic rules, Ruff, Bandit, Gitleaks, dependency checks, and missing-test heuristics.\
-8\. Send bounded, redacted diff chunks and static hints to the configured LLM provider.\
-9\. Classify findings by severity, category, and CWE when known.\
-10\. Validate finding paths, line numbers, and evidence against the actual diff.\
-11\. Deduplicate findings and merge their sources.\
-12\. Generate Markdown and JSON reports.\
-13\. Store review results in SQLite.\
+\## Technology stack\
 \
-LLM-generated findings cannot introduce arbitrary files, line numbers, or evidence. Invalid findings are discarded and counted in report warnings.\
+\| Layer | Technology | Responsibility |\
+\|---|---|---|\
+\| Backend | FastAPI | REST API and review execution |\
+\| Frontend | Streamlit | Dashboard and review workspace |\
+\| Agent analysis | Python-based LLM integration | Optional model-assisted code review |\
+\| LLM providers | Ollama / OpenRouter | Local or free-model inference |\
+\| Python parsing | Python AST | Functions, classes, complexity, duplicated bodies |\
+\| Multi-language parsing | Tree-sitter | JavaScript, TypeScript, JSX, TSX |\
+\| Static analysis | Ruff, Bandit, Gitleaks | Code quality and security checks |\
+\| Similarity | Sentence Transformers / FAISS | Optional near-duplicate grouping |\
+\| Fallback similarity | Character trigrams | Deterministic similarity comparison |\
+\| GitHub integration | GitHub REST API | PR metadata, diffs, repository contents |\
+\| Authentication | GitHub App / Personal Access Token | Private repository access |\
+\| Database | SQLite | Review history and findings |\
+\| Data validation | Pydantic | Models, settings, and secret handling |\
+\| Testing | Pytest | Unit and integration testing |\
+\| Deployment | Docker / Docker Compose | Containerized API and dashboard |\
 \
-\## Quick Start\
+\## Screenshots\
 \
-\### Requirements\
+\<!-- Add dashboard screenshots from docs/screenshots/ when available. -->\
 \
-\- Python 3.10+ (3.12 recommended).\
-\- \`uv\` package manager.\
-\- Ollama optional.\
-\- Gitleaks optional.\
+\## Local installation\
 \
-\### Installation\
+Python 3.10+ is required. Python 3.12 is recommended.\
 \
 \`\`\`bash\
+git clone https\://github.com/owner/mini-devin.git\
+cd mini-devin\
+\
 uv venv .venv --python 3.12\
+\
 uv pip install --python .venv/bin/python -r requirements-dev.txt\
 \
 cp .env.example .env\
@@ -135,7 +203,7 @@ cp .env.example .env\
 .venv/bin/python -m app.cli health\
 \`\`\`\
 \
-\### Optional Local LLM\
+\### Optional local LLM\
 \
 \`\`\`bash\
 ollama serve\
@@ -152,7 +220,7 @@ brew install gitleaks\
 \
 Built-in secret detection rules work without Gitleaks.\
 \
-\### Start Dashboard\
+\### Run the dashboard\
 \
 \`\`\`bash\
 .venv/bin/python -m app.cli ui\
@@ -160,7 +228,7 @@ Built-in secret detection rules work without Gitleaks.\
 \
 Dashboard: \`http\://127.0.0.1:8501\`\
 \
-\### Start FastAPI Backend\
+\### Run the FastAPI backend\
 \
 \`\`\`bash\
 .venv/bin/python -m app.cli serve\
@@ -168,7 +236,7 @@ Dashboard: \`http\://127.0.0.1:8501\`\
 \
 API documentation: \`http\://127.0.0.1:8000/docs\`\
 \
-Connect Streamlit to the backend:\
+Connect the dashboard to the backend:\
 \
 \`\`\`bash\
 MINI_DEVIN_API_URL=http\://127.0.0.1:8000 \\\
@@ -191,7 +259,7 @@ MINI_DEVIN_API_URL=http\://127.0.0.1:8000 \\\
 &#x20; \--no-llm\
 \`\`\`\
 \
-\### Run Tests and Quality Checks\
+\### Run checks\
 \
 \`\`\`bash\
 .venv/bin/ruff check .\
@@ -199,27 +267,27 @@ MINI_DEVIN_API_URL=http\://127.0.0.1:8000 \\\
 .venv/bin/pytest\
 \`\`\`\
 \
-\### Optional Embeddings\
+\### Optional embeddings\
 \
 \`\`\`bash\
 uv pip install --python .venv/bin/python -r requirements-embeddings.txt\
 \`\`\`\
 \
-Enable in \`.env\`:\
+Set the following in \`.env\`:\
 \
 \`\`\`env\
 ENABLE_EMBEDDINGS=true\
 \`\`\`\
 \
-The embedding model \`sentence-transformers/all-MiniLM-L6-v2\` loads lazily and downloads to the Hugging Face cache once.\
+The model \`sentence-transformers/all-MiniLM-L6-v2\` loads lazily and downloads to the Hugging Face cache once.\
 \
 Measured on macOS arm64 with 8 GB RAM:\
 \
-\- First comparison including model loading: about 7–8 seconds.\
+\- First comparison, including model loading: about 7–8 seconds.\
 \- Subsequent comparisons: under 0.1 seconds per pair.\
 \- Peak memory: roughly 380–570 MB, including the test runner.\
 \
-FAISS must be imported after Sentence Transformers (\`torch\`) on macOS arm64. \`app/embeddings.py\` handles this order.\
+FAISS must be imported after Sentence Transformers (\`torch\`) on macOS arm64. \`app/embeddings.py\` handles this import order.\
 \
 Integration tests are opt-in:\
 \
@@ -228,11 +296,11 @@ RUN_EMBEDDING_TESTS=1 \\\
 .venv/bin/pytest tests/test_embeddings_integration.py\
 \`\`\`\
 \
-Without embedding dependencies, deterministic character-trigram similarity is used.\
+Without these packages, deterministic character-trigram similarity is used.\
 \
 \## Configuration\
 \
-All settings are environment variables or \`.env\` entries. See \`.env.example\`.\
+All settings are managed through environment variables or \`.env\`. See \`.env.example\`.\
 \
 \| Variable | Default | Purpose |\
 \|---|---|---|\
@@ -260,18 +328,18 @@ All settings are environment variables or \`.env\` entries. See \`.env.example\`
 \| \`RATE_LIMIT_WINDOW_SECONDS\` | \`60\` | Rate-limit window duration |\
 \| \`MINI_DEVIN_API_URL\` | Unset | FastAPI backend URL; empty means local mode |\
 \
-The \`auto\` provider tries Ollama first, then OpenRouter if a key is configured, and finally deterministic analyzers.\
+The \`auto\` provider tries Ollama first, then OpenRouter if a key is configured, and finally deterministic analyzers only.\
 \
-\### Private Repository Authentication\
+\## Private repository authentication\
 \
-\*\*Personal Access Token\*\*\
+\### Personal Access Token\
 \
-Set \`GITHUB_TOKEN\` with:\
+Set \`GITHUB_TOKEN\` with either:\
 \
-\- Classic PAT: \`repo\` permission.\
-\- Fine-grained token: \`Pull requests: read\` and \`Contents: read\`.\
+\- Classic PAT with \`repo\` permission.\
+\- Fine-grained token with \`Pull requests: read\` and \`Contents: read\`.\
 \
-\*\*GitHub App\*\*\
+\### GitHub App\
 \
 Configure:\
 \
@@ -279,7 +347,7 @@ Configure:\
 \- \`GITHUB_APP_INSTALLATION_ID\`\
 \- \`GITHUB_APP_PRIVATE_KEY_PATH\` or \`GITHUB_APP_PRIVATE_KEY\`\
 \
-The key must be PEM encoded in PKCS#1 or PKCS#8 format.\
+The private key must be PEM encoded in PKCS#1 or PKCS#8 format.\
 \
 Required permissions:\
 \
@@ -293,25 +361,11 @@ The application generates an RS256 JWT, creates a short-lived installation token
 \
 When both authentication methods are configured, the GitHub App takes priority over \`GITHUB_TOKEN\`.\
 \
-Credentials are sent only to \`GITHUB_API_URL\`. The application performs PR reads and one temporary installation-token exchange. It does not create reviews, comments, labels, or merges.\
+Credentials are sent only to \`GITHUB_API_URL\`. The application performs PR reads and a temporary installation-token exchange. It does not create reviews, comments, labels, or merges.\
 \
-\*\*Private repository testing limitation:\*\* The GitHub App flow has been implemented and tested with mocks. A real private Pull Request has not yet been tested end to end.\
+\*\*Testing status:\*\* GitHub App authentication is implemented and mock-tested. Real private repository access has not yet been verified end to end.\
 \
-\### CODEOWNERS Routing\
-\
-Supported locations:\
-\
-\- \`.github/CODEOWNERS\`\
-\- \`CODEOWNERS\`\
-\- \`docs/CODEOWNERS\`\
-\
-The pipeline reads the file at the PR head commit. The last matching rule wins.\
-\
-Findings receive a \`code_owners\` list, suggested reviewers appear in reports, and Markdown reports display owners under each finding.\
-\
-No review requests or repository writes are performed.\
-\
-\## API\
+\## API reference\
 \
 Start the API:\
 \
@@ -346,60 +400,21 @@ HTTP errors:\
 \| \`429\` | Rate limit or GitHub rate limit |\
 \| \`422\` | Invalid request body |\
 \
-\## Security Model\
-\
-\- Accepts only \`https\://github.com/\<owner>/\<repo>\` and \`/pull/\<number>\` URL formats.\
-\- Rejects credentials, ports, alternative hosts, and whitespace.\
-\- Never executes or clones repository code.\
-\- Runs external tools on changed-file copies inside temporary directories with timeouts.\
-\- Validates GitHub and finding paths against traversal attempts, absolute paths, backslashes, and NUL bytes.\
-\- Bounds diff size, file count, context size, and LLM prompt size.\
-\- Stores credentials as Pydantic \`SecretStr\` values.\
-\- Never logs or returns GitHub tokens, GitHub App private keys, or OpenRouter API keys.\
-\- Sends GitHub credentials only to the configured \`GITHUB_API_URL\`.\
-\- Treats PR titles, descriptions, and diff lines as untrusted input.\
-\- Wraps untrusted content in \`\<untrusted\_\*>\` markers and detects instruction-like text.\
-\- Instructs the LLM to ignore instructions inside PR data.\
-\- Redacts secret-like values from reports, stored diffs, evidence, and LLM prompts.\
-\- Replaces detected secret-containing lines with \`[REDACTED: ...]\` before LLM calls.\
-\- Validates all findings against actual changed files and new-side diff lines.\
-\- Discards invalid findings and records their count in report warnings.\
-\- Includes API rate limiting and GitHub, tool, and LLM timeouts.\
-\- Uses minimal GitHub API permissions.\
-\
-Security mappings include OWASP Top 10, LLM Top 10, and CWE identifiers for known vulnerability classes. CVSS scores are not assigned because PR diffs rarely provide sufficient context for reliable scoring.\
-\
-\## Storage\
-\
-SQLite uses \`DATABASE_PATH\` and maintains two tables:\
-\
-\| Table | Purpose |\
-\|---|---|\
-\| \`reviews\` | Summary columns and complete report JSON |\
-\| \`findings\` | One row per finding for aggregation |\
-\
-No data leaves the machine except GitHub API requests and, when configured, LLM provider requests.\
-\
 \## Deployment\
 \
-\### Docker\
+\### Docker Compose\
 \
 The repository includes \`Dockerfile\`, \`.dockerignore\`, and \`docker-compose.yml\`.\
 \
-The Docker image:\
-\
-\- Uses a non-root user.\
-\- Includes Ruff, Bandit, and Gitleaks.\
-\- Includes a healthcheck.\
-\
-Build and run both services:\
+The Docker image uses a non-root user, includes Ruff, Bandit, and Gitleaks, and has a healthcheck.\
 \
 \`\`\`bash\
 cp .env.example .env\
+\
 docker compose up --build\
 \`\`\`\
 \
-Run only the API:\
+To start only the API:\
 \
 \`\`\`bash\
 docker build -t mini-devin .\
@@ -418,7 +433,7 @@ Endpoints:\
 \- Documentation: \`/docs\`\
 \- Dashboard: \`http\://127.0.0.1:8501\`\
 \
-Compose configures:\
+Compose configures the dashboard with:\
 \
 \`\`\`env\
 MINI_DEVIN_API_URL=http\://api:8000\
@@ -441,34 +456,11 @@ For deterministic execution:\
 LLM_PROVIDER=none\
 \`\`\`\
 \
-For GitHub App authentication, mount the PEM file and set \`GITHUB_APP_PRIVATE_KEY_PATH\` to its container path, for example \`/run/secrets/github_app.pem\`.\
-\
-\### Streamlit Community Cloud\
-\
-1\. Push the repository to GitHub.\
-2\. Create a Streamlit Community Cloud application.\
-3\. Set \`streamlit_app.py\` as the entry point.\
-4\. Configure Streamlit secrets.\
-\
-Example:\
-\
-\`\`\`toml\
-LLM_PROVIDER = "openrouter"\
-OPENROUTER_API_KEY = "your-api-key"\
-OPENROUTER_MODEL = "openrouter/free"\
-\`\`\`\
-\
-Optionally configure \`GITHUB_TOKEN\`.\
-\
-When \`MINI_DEVIN_API_URL\` is unset, Streamlit executes the pipeline in-process using \`LocalBackend\`. No separate backend host is required.\
-\
-SQLite storage is local to the Streamlit instance. If FastAPI is hosted separately, set \`MINI_DEVIN_API_URL\` in Streamlit secrets.\
-\
-Ollama cannot run on Streamlit Community Cloud. Use \`LLM_PROVIDER=none\` or a free OpenRouter model.\
+To use a GitHub App private key with Compose, mount the PEM file and set \`GITHUB_APP_PRIVATE_KEY_PATH\` to the container path, for example \`/run/secrets/github_app.pem\`.\
 \
 \## Evaluation\
 \
-Evaluation harness:\
+The evaluation harness is available at:\
 \
 \`\`\`text\
 scripts/evaluate.py\
@@ -497,58 +489,78 @@ python scripts/evaluate.py \\\
 &#x20; \--reports-dir saved_reports/\
 \`\`\`\
 \
-Each run records the commit SHA, dataset version and hash, configuration, and full per-PR findings under \`evaluation/results/runs/\`.\
+Each run records the commit SHA, dataset version and hash, configuration, and complete per-PR findings under \`evaluation/results/runs/\`.\
 \
 Use \`scripts/compare_runs.py\` to compare two runs finding by finding.\
 \
 See \`evaluation/README.md\` for scoring rules.\
 \
-\## Project Structure\
+\## Data privacy and security\
 \
-\`\`\`text\
-app/\
-├── api.py             FastAPI application\
-├── cli.py             CLI: review, serve, ui, health\
-├── config.py          Environment and .env settings\
-├── models.py          Pydantic models\
-├── github_client.py   GitHub REST client\
-├── diff_parser.py     Unified diff parser and DiffIndex\
-├── parsers/           Python AST, Tree-sitter JS/TS, shared units\
-├── analyzers/         Static rules, Ruff, Bandit, Gitleaks, heuristics, LLM\
-├── findings.py        Validation, deduplication, severity/category helpers\
-├── embeddings.py      Optional Sentence Transformers + FAISS, trigram fallback\
-├── report.py          Summary, improvements, Markdown/JSON export\
-├── storage.py         SQLite reviews and findings\
-├── pipeline.py        13-step review pipeline\
-├── ui.py              Streamlit dashboard pages\
-└── ui_client.py       Local and API backend adapters\
+\- Repository code is never cloned or executed.\
+\- External tools run on copies of changed files inside temporary directories with timeouts.\
+\- File paths are validated against traversal attempts, absolute paths, backslashes, and NUL bytes.\
+\- Diff size, file count, context size, and LLM prompt size are bounded.\
+\- GitHub tokens, GitHub App private keys, and OpenRouter API keys use Pydantic \`SecretStr\`.\
+\- Credentials are never logged or returned by the API.\
+\- GitHub credentials are sent only to the configured \`GITHUB_API_URL\`.\
+\- PR titles, descriptions, and diff lines are treated as untrusted input.\
+\- Untrusted content is wrapped in \`\<untrusted\_\*>\` markers, and instruction-like text is detected.\
+\- Secret-like values are redacted from reports, stored diffs, evidence, and LLM prompts.\
+\- Detected secret-containing lines are replaced with \`[REDACTED: ...]\` before LLM requests.\
+\- Findings are validated against actual changed files and new-side diff lines.\
+\- Invalid findings are discarded and counted in report warnings.\
+\- API rate limiting and GitHub, tool, and LLM timeouts are built in.\
+\- Security mappings include OWASP Top 10, LLM Top 10, and CWE identifiers.\
+\- CVSS scores are not assigned because PR diffs rarely provide sufficient context for reliable scoring.\
 \
-scripts/\
-└── evaluate.py        Evaluation harness\
+\## Known limitations\
 \
-tests/                 Pytest suite (fake GitHub and fake LLM, no network)\
-evaluation/             Dataset format and evaluation instructions\
-\
-.github/\
-└── workflows/          GitHub Actions CI: Ruff, Bandit, Pytest\
-\`\`\`\
-\
-\## Honest Limits\
-\
-Mini Devin is a prototype, not a replacement for human code review, security audits, or production testing.\
-\
-\- Tuning-dataset precision remains below the \`>= 0.80\` trust target.\
+\- Overall tuning precision remains below the trust target of \`>= 0.80\`.\
 \- Held-out precision and recall of 0.92 are based on a limited frozen dataset and do not establish general performance across arbitrary repositories.\
-\- Private repository access through GitHub App has been implemented, but real private PR integration remains untested end to end. Mock testing does not establish successful real-world access.\
+\- Private repository access through GitHub App has not been tested against a real private PR. Current testing is mock-based.\
 \- Missing-test detection is name-based and heuristic. It does not execute tests or measure coverage.\
-\- A missing-test finding is reported only for source-package files under \`src/\` when the PR changes no test file. Other gaps appear as recommendations.\
+\- Missing-test findings are reported only for source-package files under \`src/\` when the PR changes no test file. Other gaps appear as recommendations.\
 \- Findings below \`MIN_CONFIDENCE\` (default \`0.5\`) are dropped, except security findings.\
 \- Non-Python deterministic rules are regex-based and can produce false positives, including already-escaped dynamic HTML.\
-\- LLM quality depends on the selected model. Smaller models produce fewer and simpler findings.\
+\- LLM review quality depends on the selected model. Smaller models produce fewer and simpler findings.\
 \- Every LLM-generated finding requires human verification.\
-\- Free OpenRouter model availability and IDs can change.\
-\- Embeddings are optional and disabled by default to limit memory usage, particularly on 8 GB Macs.\
-\- Large PRs are processed within configured limits. Skipped files are reported as warnings rather than blocking the review.\
-\- Gitleaks processes bounded chunks of up to 8 files and 150,000 bytes. Errors or timeouts in one chunk do not discard successful findings from other chunks.\
+\- Free OpenRouter model IDs and availability can change.\
+\- Embeddings are optional and disabled by default to limit memory usage.\
+\- Large PRs are processed within configured limits. Skipped files are reported as warnings.\
+\- Gitleaks processes chunks of up to 8 files and 150,000 bytes. Errors or timeouts in one chunk do not discard successful findings from other chunks.\
 \
-Mini Devin provides structured, evidence-backed review findings. Its results should be treated as developer-assistance output and verified before accepting suggested changes.
+Mini Devin is a prototype developer-assistance tool. Its findings and suggested fixes require human verification before being accepted.\
+\
+\## Repository structure\
+\
+\`\`\`text\
+.\
+├── app/\
+│   ├── api.py             # FastAPI application\
+│   ├── cli.py             # CLI: review, serve, ui, health\
+│   ├── config.py          # Environment and .env settings\
+│   ├── models.py          # Pydantic models\
+│   ├── github_client.py   # GitHub REST API client\
+│   ├── diff_parser.py     # Unified diff parser and DiffIndex\
+│   ├── parsers/           # Python AST, Tree-sitter JS/TS, shared units\
+│   ├── analyzers/         # Static rules, Ruff, Bandit, Gitleaks, heuristics, LLM\
+│   ├── findings.py        # Validation, deduplication, severity/category helpers\
+│   ├── embeddings.py      # Sentence Transformers, FAISS, trigram fallback\
+│   ├── report.py          # Summary and Markdown/JSON exports\
+│   ├── storage.py         # SQLite reviews and findings\
+│   ├── pipeline.py        # 13-step review pipeline\
+│   ├── ui.py              # Streamlit dashboard pages\
+│   └── ui_client.py       # Local and API backend adapters\
+├── scripts/\
+│   └── evaluate.py        # Evaluation harness\
+├── tests/                 # Pytest suite, fake GitHub and fake LLM\
+├── evaluation/            # Dataset format and evaluation instructions\
+├── .github/\
+│   └── workflows/         # GitHub Actions CI: Ruff, Bandit, Pytest\
+├── Dockerfile\
+├── docker-compose.yml\
+├── .dockerignore\
+├── .env.example\
+└── README.md\
+\`\`\`
