@@ -5,7 +5,13 @@
 \### AI-Powered GitHub Pull Request Review Agent\
 \
 \<div align="center">\
-\
+
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Agno](https://img.shields.io/badge/Agent-Agno-5B4BDB)
+![OpenRouter](https://img.shields.io/badge/LLM-OpenRouter-6467F2)
+![DuckDB](https://img.shields.io/badge/Query%20Engine-DuckDB-FFF000?logo=duckdb&logoColor=black)
+![Streamlit](https://img.shields.io/badge/App-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+
 [Python]\(https\://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)\
 [FastAPI]\(https\://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)\
 [Streamlit]\(https\://img.shields.io/badge/App-Streamlit-FF4B4B?logo=streamlit&logoColor=white)\
