@@ -4,22 +4,17 @@
 
 ### AI-Powered GitHub Pull Request Review Agent
 
-<div align="center">
-
-![Python](https\://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)\
-[FastAPI](https\://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)\
-[Streamlit](https\://img.shields.io/badge/App-Streamlit-FF4B4B?logo=streamlit&logoColor=white)\
+![Python](https\://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+[FastAPI](https\://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)
+[Streamlit](https\://img.shields.io/badge/App-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
 [Agno](https\://img.shields.io/badge/Agent-Agno-5B4BDB)
 [OpenRouter](https\://img.shields.io/badge/LLM-OpenRouter-6467F2)
-[DuckDB](https\://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white)\
-[Docker](https\://img.shields.io/badge/Deployment-Docker-2496ED?logo=docker&logoColor=white)\
+[DuckDB](https\://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white)
+[Docker](https\://img.shields.io/badge/Deployment-Docker-2496ED?logo=docker&logoColor=white)
 
-</div>
-\
-\</div>\
-\
-\## Project overview\
-\
+
+## Project overview
+
 Mini Devin is an AI-powered GitHub Pull Request review agent that analyzes code changes to identify bugs, logic errors, security vulnerabilities, code-quality issues, and missing tests.\
 \
 It combines deterministic static analysis using Python AST, Tree-sitter, Ruff, Bandit, and Gitleaks with optional LLM-based analysis through Ollama or OpenRouter. Every finding includes a file path, line number, severity, category, explanation, code evidence, and suggested fix.\
