@@ -15,35 +15,35 @@
 
 ## Project overview
 
-Mini Devin is an AI-powered GitHub Pull Request review agent that analyzes code changes to identify bugs, logic errors, security vulnerabilities, code-quality issues, and missing tests.\
-\
+Mini Devin is an AI-powered GitHub Pull Request review agent that analyzes code changes to identify bugs, logic errors, security vulnerabilities, code-quality issues, and missing tests.
+
 It combines deterministic static analysis using Python AST, Tree-sitter, Ruff, Bandit, and Gitleaks with optional LLM-based analysis through Ollama or OpenRouter. Every finding includes a file path, line number, severity, category, explanation, code evidence, and suggested fix.\
-\
-The system validates model-generated findings against the actual PR diff, ensuring that reported file paths, line numbers, and evidence correspond to real code changes.\
-\
-\## Measured results\
+
+The system validates model-generated findings against the actual PR diff, ensuring that reported file paths, line numbers, and evidence correspond to real code changes.
+
+## Measured results
 \
 Results from the hand-verified evaluation datasets.\
-\
-\| Metric | Result |\
-\|---|---:|\
-\| Tuning dataset | 51 PRs |\
-\| Precision improvement | 0.22 → 0.65 |\
-\| Tuning recall | 0.6667 |\
-\| Held-out precision | 0.92 |\
-\| Held-out recall | 0.92 |\
-\| Automated tests | 100+ |\
-\| Source-line accuracy | 1.0 |\
-\| Average tuning review time | 3115 ms |\
-\| Average held-out review time | 3767 ms |\
-\
-\*\*Evaluation notes:\*\*\
-\- Held-out evaluation uses a separate frozen dataset containing 22 PRs and 13 expected findings.\
-\- Tuning precision remains below the trust target of \`>= 0.80\`.\
-\- Private repository authentication through GitHub App is implemented, but real private PR access has not been tested end to end. Mock testing only.\
-\
-\## Features\
-\
+
+| Metric | Result |\
+|---|---:|\
+| Tuning dataset | 51 PRs |\
+| Precision improvement | 0.22 → 0.65 |\
+| Tuning recall | 0.6667 |\
+| Held-out precision | 0.92 |\
+| Held-out recall | 0.92 |\
+| Automated tests | 100+ |\
+| Source-line accuracy | 1.0 |\
+| Average tuning review time | 3115 ms |\
+| Average held-out review time | 3767 ms |\
+
+*\*Evaluation notes:\*\*\
+- Held-out evaluation uses a separate frozen dataset containing 22 PRs and 13 expected findings.\
+- Tuning precision remains below the trust target of \`>= 0.80\`.\
+- Private repository authentication through GitHub App is implemented, but real private PR access has not been tested end to end. Mock testing only.\
+
+## Features
+
 \### GitHub integration\
 \- Accepts public repository and Pull Request URLs.\
 \- Supports private repositories through GitHub Personal Access Tokens or GitHub Apps.\
@@ -51,7 +51,7 @@ Results from the hand-verified evaluation datasets.\
 \- Retrieves PR metadata, changed files, unified diff patches, and head-commit source context.\
 \- Does not post reviews, comments, labels, or merge requests.\
 \
-\### Code analysis\
+### Code analysis
 \- 20+ built-in deterministic pattern rules.\
 \- Python AST analysis for functions, classes, complexity, and duplicated bodies.\
 \- Tree-sitter parsing for JavaScript, TypeScript, JSX, and TSX.\
@@ -59,7 +59,7 @@ Results from the hand-verified evaluation datasets.\
 \- Dependency and missing-test heuristics.\
 \- Severity, category, and CWE classification.\
 \
-\### LLM review\
+### LLM review
 \- Ollama for local inference.\
 \- Free OpenRouter models as an alternative.\
 \- Deterministic-only execution without an LLM.\
@@ -67,13 +67,13 @@ Results from the hand-verified evaluation datasets.\
 \- Static analysis hints supplied to the model.\
 \- Model-generated findings validated against the actual diff.\
 \
-\### Missing-test analysis\
+### Missing-test analysis
 \- Identifies changed functions and classes without corresponding test references.\
 \- Detects code changes without test-file changes.\
 \- Generates missing-test recommendations.\
 \- Uses name-based heuristics rather than executing tests or measuring coverage.\
 \
-\### Code owner routing\
+### Code owner routing
 \- Reads \`CODEOWNERS\` from the PR head commit.\
 \- Supports \`.github/CODEOWNERS\`, \`CODEOWNERS\`, and \`docs/CODEOWNERS\`.\
 \- Applies last-matching-rule behaviour.\
@@ -81,7 +81,7 @@ Results from the hand-verified evaluation datasets.\
 \- Includes suggested reviewers in reports.\
 \- Does not request reviews or modify repositories.\
 \
-\### Reporting\
+### Reporting
 \- Markdown and JSON report exports.\
 \- Severity-based findings.\
 \- Security analysis table.\
@@ -89,7 +89,7 @@ Results from the hand-verified evaluation datasets.\
 \- Suggested improvements and warnings.\
 \- File paths, line numbers, evidence, and suggested fixes.\
 \
-\### Dashboard\
+### Dashboard
 \- Dashboard\
 \- PR Analyzer\
 \- Code Changes Explorer\
@@ -98,7 +98,7 @@ Results from the hand-verified evaluation datasets.\
 \- Missing Test Analysis\
 \- Review Reports\
 \
-\## Architecture\
+## Architecture
 \
 \`\`\`text\
 GitHub Pull Request URL\
@@ -157,7 +157,7 @@ Python AST / Tree-sitter             Static Analysis\
 &#x20;                  FastAPI / Streamlit\
 \`\`\`\
 \
-\## Technology stack\
+## Technology stack
 \
 \| Layer | Technology | Responsibility |\
 \|---|---|---|\
@@ -177,11 +177,11 @@ Python AST / Tree-sitter             Static Analysis\
 \| Testing | Pytest | Unit and integration testing |\
 \| Deployment | Docker / Docker Compose | Containerized API and dashboard |\
 \
-\## Screenshots\
+## Screenshots
 \
-\<!-- Add dashboard screenshots from docs/screenshots/ when available. -->\
 \
-\## Local installation\
+\
+## Local installation
 \
 Python 3.10+ is required. Python 3.12 is recommended.\
 \
@@ -198,7 +198,7 @@ cp .env.example .env\
 .venv/bin/python -m app.cli health\
 \`\`\`\
 \
-\### Optional local LLM\
+### Optional local LLM\
 \
 \`\`\`bash\
 ollama serve\
@@ -207,7 +207,7 @@ ollama pull qwen2.5-coder:1.5b\
 \
 Set \`OLLAMA_MODEL\` to use another installed model.\
 \
-\### Optional Gitleaks\
+### Optional Gitleaks\
 \
 \`\`\`bash\
 brew install gitleaks\
@@ -215,7 +215,7 @@ brew install gitleaks\
 \
 Built-in secret detection rules work without Gitleaks.\
 \
-\### Run the dashboard\
+### Run the dashboard\
 \
 \`\`\`bash\
 .venv/bin/python -m app.cli ui\
@@ -223,7 +223,7 @@ Built-in secret detection rules work without Gitleaks.\
 \
 Dashboard: \`http\://127.0.0.1:8501\`\
 \
-\### Run the FastAPI backend\
+### Run the FastAPI backend\
 \
 \`\`\`bash\
 .venv/bin/python -m app.cli serve\
@@ -238,7 +238,7 @@ MINI_DEVIN_API_URL=http\://127.0.0.1:8000 \\\
 .venv/bin/python -m app.cli ui\
 \`\`\`\
 \
-\### Review a Pull Request\
+### Review a Pull Request\
 \
 \`\`\`bash\
 \# Markdown report\
@@ -247,14 +247,14 @@ MINI_DEVIN_API_URL=http\://127.0.0.1:8000 \\\
 &#x20; \--format md \\\
 &#x20; \--out review\.md\
 \
-\# JSON report without LLM\
+# JSON report without LLM\
 .venv/bin/python -m app.cli review \\\
 &#x20; https\://github.com/owner/repo/pull/123 \\\
 &#x20; \--format json \\\
 &#x20; \--no-llm\
 \`\`\`\
 \
-\### Run checks\
+### Run checks\
 \
 \`\`\`bash\
 .venv/bin/ruff check .\
@@ -262,7 +262,7 @@ MINI_DEVIN_API_URL=http\://127.0.0.1:8000 \\\
 .venv/bin/pytest\
 \`\`\`\
 \
-\### Optional embeddings\
+### Optional embeddings\
 \
 \`\`\`bash\
 uv pip install --python .venv/bin/python -r requirements-embeddings.txt\
@@ -293,7 +293,7 @@ RUN_EMBEDDING_TESTS=1 \\\
 \
 Without these packages, deterministic character-trigram similarity is used.\
 \
-\## Configuration\
+## Configuration\
 \
 All settings are managed through environment variables or \`.env\`. See \`.env.example\`.\
 \
@@ -325,16 +325,16 @@ All settings are managed through environment variables or \`.env\`. See \`.env.e
 \
 The \`auto\` provider tries Ollama first, then OpenRouter if a key is configured, and finally deterministic analyzers only.\
 \
-\## Private repository authentication\
+## Private repository authentication\
 \
-\### Personal Access Token\
+### Personal Access Token\
 \
 Set \`GITHUB_TOKEN\` with either:\
 \
 \- Classic PAT with \`repo\` permission.\
 \- Fine-grained token with \`Pull requests: read\` and \`Contents: read\`.\
 \
-\### GitHub App\
+### GitHub App\
 \
 Configure:\
 \
@@ -360,7 +360,7 @@ Credentials are sent only to \`GITHUB_API_URL\`. The application performs PR rea
 \
 \*\*Testing status:\*\* GitHub App authentication is implemented and mock-tested. Real private repository access has not yet been verified end to end.\
 \
-\## API reference\
+## API reference\
 \
 Start the API:\
 \
@@ -395,9 +395,9 @@ HTTP errors:\
 \| \`429\` | Rate limit or GitHub rate limit |\
 \| \`422\` | Invalid request body |\
 \
-\## Deployment\
+## Deployment\
 \
-\### Docker Compose\
+### Docker Compose\
 \
 The repository includes \`Dockerfile\`, \`.dockerignore\`, and \`docker-compose.yml\`.\
 \
@@ -490,7 +490,7 @@ Use \`scripts/compare_runs.py\` to compare two runs finding by finding.\
 \
 See \`evaluation/README.md\` for scoring rules.\
 \
-\## Data privacy and security\
+## Data privacy and security\
 \
 \- Repository code is never cloned or executed.\
 \- External tools run on copies of changed files inside temporary directories with timeouts.\
@@ -509,7 +509,7 @@ See \`evaluation/README.md\` for scoring rules.\
 \- Security mappings include OWASP Top 10, LLM Top 10, and CWE identifiers.\
 \- CVSS scores are not assigned because PR diffs rarely provide sufficient context for reliable scoring.\
 \
-\## Known limitations\
+## Known limitations\
 \
 \- Overall tuning precision remains below the trust target of \`>= 0.80\`.\
 \- Held-out precision and recall of 0.92 are based on a limited frozen dataset and do not establish general performance across arbitrary repositories.\
@@ -527,7 +527,7 @@ See \`evaluation/README.md\` for scoring rules.\
 \
 Mini Devin is a prototype developer-assistance tool. Its findings and suggested fixes require human verification before being accepted.\
 \
-\## Repository structure\
+## Repository structure\
 \
 \`\`\`text\
 .\
