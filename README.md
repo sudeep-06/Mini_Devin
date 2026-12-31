@@ -6,7 +6,7 @@
 \
 \<div align="center">\
 \
-![Python]\(https\://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)\
+[Python]\(https\://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)\
 ![FastAPI]\(https\://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)\
 ![Streamlit]\(https\://img.shields.io/badge/App-Streamlit-FF4B4B?logo=streamlit&logoColor=white)\
 ![Agno]\(https\://img.shields.io/badge/Agent-Agno-5B4BDB)\
