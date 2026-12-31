@@ -99,8 +99,7 @@ Results from the hand-verified evaluation datasets.\
 \- Review Reports\
 \
 ## Architecture
-\
-\`\`\`text\
+
 GitHub Pull Request URL\
 &#x20;         |\
 &#x20;         v\
@@ -155,8 +154,7 @@ Python AST / Tree-sitter             Static Analysis\
 &#x20;                         |\
 &#x20;                         v\
 &#x20;                  FastAPI / Streamlit\
-\`\`\`\
-\
+
 ## Technology stack
 \
 \| Layer | Technology | Responsibility |\
